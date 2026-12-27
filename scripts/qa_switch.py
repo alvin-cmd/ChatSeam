@@ -1,0 +1,166 @@
+"""Verify device and offline handoffs with disposable Codex profiles and local Git repos.
+
+Usage: python scripts/qa_switch.py [path-to-chatseam.exe]
+No external model, real project, or open_prepared action is used.
+"""
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import threading
+import time
+
+from simulate import Computer, pair, wait, ROOT
+from probe import App, Mock, ThreadingHTTPServer, requests
+
+
+def git(folder, *args):
+    return subprocess.check_output(
+        ["git", "-C", str(folder), "-c", "user.name=ChatSeam QA",
+         "-c", "user.email=qa@example.invalid", "-c", "core.autocrlf=false", *args],
+        text=True, encoding="utf8", stderr=subprocess.PIPE,
+    ).strip()
+
+
+def init_repos(a, b):
+    # Both folders are newly created under a temporary test directory.
+    git(a.folder, "init", "-b", "main")
+    (a.folder / "source.txt").write_text("committed baseline\n", encoding="utf8")
+    git(a.folder, "add", "source.txt")
+    git(a.folder, "commit", "-m", "Synthetic baseline")
+    git(b.folder, "clone", "--no-hardlinks", str(a.folder), ".")
+    # The remote is an inert identity string. No command contacts it.
+    git(a.folder, "remote", "add", "origin", "https://example.invalid/qa/harbor.git")
+    git(b.folder, "remote", "set-url", "origin", "https://example.invalid/qa/harbor.git")
+    assert git(a.folder, "rev-parse", "HEAD") == git(b.folder, "rev-parse", "HEAD")
+
+
+def check(computer, key, target):
+    return computer.call("handoff_check", id=key, target=target)["handoff"]
+
+
+def settled(computer, key, target):
+    def poll():
+        result = check(computer, key, target)
+        status = result.get("status", "")
+        return result if status and status not in ("checking", "pending", "queued", "preparing") else False
+    return wait(poll, "handoff check", 60)
+
+
+def ready(computer, key, target):
+    return wait(lambda: (r if (r := check(computer, key, target)).get("status") == "ready"
+                          and not r.get("dirty") and not r.get("differences") else False),
+                "clean handoff ready", 75)
+
+
+def prepared(computer, key, target):
+    computer.call("handoff_prepare", id=key, target=target)
+    return wait(lambda: (r if (r := check(computer, key, target)).get("status") == "prepared" else False),
+                "handoff prepared", 90)
+
+
+def exercise(a, b):
+    init_repos(a, b)
+    tid = a.seed("Switch test", "Remember the synthetic handoff marker SWITCH-741")
+    key = "t:" + tid
+    for c in (a, b):
+        c.call("enable", name=c.name)
+    pair(a, b)
+    wait(lambda: b.call().get("count") == 1, "received conversation", 60)
+    wait(lambda: not b.call("open", id=key)["conversation"]["pending"], "native import", 60)
+    target = b.call()["device"]["id"]
+
+    missing = settled(a, key, target)
+    assert missing["status"] != "ready", ("Unmapped project should block handoff", missing)
+    project = b.call()["projects"][0]["id"]
+    b.call("project", id=project, path=str(b.folder), files=False)
+    ready(a, key, target)
+    assert not b.call()["settings"]["files"]
+    assert not b.call()["projects"][0]["files"]
+    print("PASS missing mapping blocked and explicit mapping allowed", flush=True)
+
+    # Worktree changes are reported before a device handoff.
+    (a.folder / "source.txt").write_text("uncommitted source change\n", encoding="utf8")
+    unshared = a.folder / "unshared-local.txt"
+    unshared.write_text("Synthetic local-only file", encoding="utf8")
+    dirty = wait(lambda: (r if (r := check(a, key, target)).get("dirty") is True else False),
+                 "dirty source warning", 75)
+    assert dirty["ready"], dirty
+    assert (b.folder / "source.txt").read_text(encoding="utf8").strip() == "committed baseline"
+    assert not (b.folder / unshared.name).exists()
+    unshared.unlink()
+    git(a.folder, "restore", "--", "source.txt")
+    # A different committed destination revision must also be detected.
+    git(b.folder, "switch", "-c", "qa-diverged")
+    (b.folder / "source.txt").write_text("different destination commit\n", encoding="utf8")
+    git(b.folder, "add", "source.txt")
+    git(b.folder, "commit", "-m", "Synthetic divergence")
+    divergent = wait(lambda: (r if (r := check(a, key, target)).get("differences") is True
+                               and not r.get("dirty") else False),
+                     "different destination revision warning", 75)
+    assert divergent["ready"], divergent
+    git(b.folder, "switch", "main")
+    ready(a, key, target)
+    print("PASS dirty worktree and differing revision detected", flush=True)
+
+    result = prepared(a, key, target)
+    prepared_id = result["threadId"]
+    assert prepared_id
+    wait(lambda: any(h.get("threadId") == prepared_id for h in b.call().get("handoffs", [])),
+         "destination inbox", 60)
+    assert (b.folder / "source.txt").read_text(encoding="utf8").strip() == "committed baseline"
+    assert not b.call()["settings"]["files"]
+    app = App(b.home, b.folder)
+    try:
+        thread = app.call("thread/read", {"threadId": prepared_id, "includeTurns": True})["thread"]
+        assert Path(thread["cwd"]).resolve() == b.folder.resolve(), thread["cwd"]
+        app.call("thread/resume", {"threadId": prepared_id})
+        app.turn(prepared_id, "HANDOFF-CONTINUED-532: What was the handoff marker?")
+        assert "SWITCH-741" in json.dumps(requests[-1])
+    finally:
+        app.close()
+    print("PASS prepared destination, native working directory and continued model context", flush=True)
+
+    # The local path must work without the original computer being online.
+    a.call("pause", value=True)
+    wait(lambda: any(t["id"] == "t:" + prepared_id for t in b.call("browse")["conversations"]),
+         "prepared conversation indexed", 60)
+    wait(lambda: "HANDOFF-CONTINUED-532" in json.dumps(
+        b.call("open", id="t:" + prepared_id)["conversation"]["messages"]),
+         "continued conversation indexed", 60)
+    wait(lambda: check(b, "t:" + prepared_id, "local")["status"] == "ready",
+         "offline local readiness", 60)
+    local_result = prepared(b, "t:" + prepared_id, "local")
+    assert local_result.get("threadId"), local_result
+    assert a.call()["status"]["paused"]
+    print("PASS offline local handoff with source device paused", flush=True)
+
+
+def main():
+    model = ThreadingHTTPServer(("127.0.0.1", 0), Mock)
+    threading.Thread(target=model.serve_forever, daemon=True).start()
+    try:
+        (ROOT / "target").mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=ROOT / "target", prefix="chatseam-switch-",
+                                         ignore_cleanup_errors=True) as temp:
+            a = Computer(Path(temp), "Desktop", model)
+            b = Computer(Path(temp), "Laptop", model)
+            try:
+                exercise(a, b)
+            finally:
+                for computer in (a, b):
+                    try:
+                        computer.close()
+                    except Exception as exc:
+                        print("Cleanup:", exc, flush=True)
+                time.sleep(1)
+    finally:
+        model.shutdown()
+        model.server_close()
+
+
+if __name__ == "__main__":
+    main()
+
+

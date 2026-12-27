@@ -1,0 +1,45 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "chatseam",
+  "version": "0.1.0-alpha.1",
+  "description": "Pick up where you left off. Synchronize saved Codex conversations and project organization between paired Windows computers over your local network.",
+  "author": {
+    "name": "alvin-cmd",
+    "url": "https://github.com/alvin-cmd"
+  },
+  "homepage": "https://github.com/alvin-cmd/ChatSeam",
+  "repository": "https://github.com/alvin-cmd/ChatSeam",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "sync",
+    "offline",
+    "projects"
+  ],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/chatseam/SKILL.md",
+      "interface": {
+        "displayName": "ChatSeam",
+        "shortDescription": "Pick up where you left off.",
+        "longDescription": "Pair Windows computers to keep saved Codex chats and projects available locally. Browse saved versions, resolve conflicts and optionally synchronize text files.",
+        "developerName": "alvin-cmd",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://github.com/alvin-cmd/ChatSeam",
+        "privacyPolicyURL": "https://github.com/alvin-cmd/ChatSeam/blob/main/PRIVACY.md",
+        "defaultPrompt": [
+          "Show my ChatSeam devices and last synchronization.",
+          "Pair this computer with my laptop.",
+          "Find a saved conversation to continue here."
+        ],
+        "brandColor": "#157A67",
+        "composerIcon": "./assets/chatseam.svg",
+        "logo": "./assets/chatseam.svg"
+      }
+    }
+  }
+}

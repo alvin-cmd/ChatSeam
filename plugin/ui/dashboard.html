@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChatSeam</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--surface:#f6f7f7;--hover:#eceeee;--line:#dedfdf;--text:#202323;--muted:#626b6a;--faint:#818987;--accent:#176e60;--accent-bg:#e1f1ec;--on:#fff;--warn:#946009;--warn-bg:#fff3d9;--bad:#b43e3e;--shadow:0 12px 40px #17272325;--focus:#2c8779;--radius:10px;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#202222;--surface:#292c2c;--hover:#343939;--line:#3c4140;--text:#eff2f0;--muted:#a9b2af;--faint:#84918c;--accent:#82cbb5;--accent-bg:#223e35;--on:#10251c;--warn:#edc078;--warn-bg:#3e3423;--bad:#ff9292;--shadow:0 12px 40px #0007;--focus:#82cbb5}}
+:root[data-theme=dark]{--bg:#202222;--surface:#292c2c;--hover:#343939;--line:#3c4140;--text:#eff2f0;--muted:#a9b2af;--faint:#84918c;--accent:#82cbb5;--accent-bg:#223e35;--on:#10251c;--warn:#edc078;--warn-bg:#3e3423;--bad:#ff9292;--shadow:0 12px 40px #0007;--focus:#82cbb5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);min-width:280px}button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:3px}button{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 13px;font-weight:550;white-space:nowrap;transition:background .15s,border-color .15s}button:hover:not(:disabled){background:var(--hover)}button.primary{background:var(--text);color:var(--bg);border-color:var(--text)}button.primary:hover:not(:disabled){opacity:.86;background:var(--text)}button.ghost{background:transparent;border-color:transparent;color:var(--muted)}button.danger{color:var(--bad)}button.small{font-size:12px;padding:5px 9px}button:has(>svg){display:inline-flex;align-items:center;justify-content:center;gap:6px}button.icon{display:inline-grid;place-items:center;width:34px;height:34px;padding:0}
+svg{display:block;flex:none;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.shell{max-width:920px;margin:auto;padding:28px 30px 36px}.header{display:flex;align-items:center;gap:12px;margin-bottom:24px}.mark{width:39px;height:39px;border-radius:11px;background:#152b35;display:grid;place-items:center;flex:none}.mark svg{width:31px;height:31px;stroke:#77e0c3;stroke-width:1.75}.brand{font-size:20px;letter-spacing:-.7px;font-weight:680;line-height:1.15}.sub{color:var(--muted);font-size:12px;margin-top:3px}.grow{flex:1;min-width:0}.toolbar,.actions,.inline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:25px;overflow:auto}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:0 1px 11px;color:var(--muted);background:transparent;font-weight:550}.tabs button[aria-selected=true]{color:var(--text);border-color:var(--text)}.tabs button:hover{background:transparent!important;color:var(--text)}h1,h2,h3,p{margin:0}h1{font-size:24px;line-height:1.25;letter-spacing:-.7px;font-weight:650}h2{font-size:17px;letter-spacing:-.25px;font-weight:650}h3{font-size:14px;font-weight:620}.muted{color:var(--muted)}.smalltext{font-size:12px;color:var(--muted)}.section{margin-top:27px}.section-title{display:flex;align-items:center;gap:10px;margin-bottom:10px}.panel{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}.row{display:flex;align-items:center;gap:12px;padding:14px 15px;min-width:0}.row+.row{border-top:1px solid var(--line)}.row .device-icon{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--muted);flex:none}.device-icon svg{width:19px;height:19px}.ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.statusline{border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;align-items:center;gap:13px;background:var(--surface)}.status-icon{width:39px;height:39px;border-radius:50%;background:var(--accent-bg);color:var(--accent);display:grid;place-items:center;flex:none}.status-icon svg{width:21px;height:21px}.state{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;white-space:nowrap}.dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}.dot.online{background:#31936f}.dot.syncing{background:#3788c4;animation:pulse 1.4s ease-in-out infinite}.dot.error{background:var(--bad)}@keyframes pulse{50%{opacity:.45}}.empty{padding:24px 16px;text-align:center;color:var(--muted)}.empty h3{color:var(--text);margin-bottom:5px}.empty button{margin-top:12px}.notice{border:1px solid var(--line);border-radius:9px;padding:11px 13px;background:var(--surface);display:flex;gap:9px;align-items:flex-start;margin-bottom:16px;color:var(--muted)}.notice.error{border-color:var(--bad);color:var(--bad)}.notice.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}.notice svg{width:17px;height:17px;margin-top:2px}.switch{width:34px;height:20px;border:0;border-radius:20px;padding:2px;background:var(--faint);position:relative;flex:none}.switch::before{content:"";position:absolute;width:16px;height:16px;background:white;border-radius:50%;left:2px;top:2px;box-shadow:0 1px 2px #0003;transition:transform .15s}.switch[aria-checked=true]{background:var(--accent)}.switch[aria-checked=true]::before{transform:translateX(14px)}.switch:hover:not(:disabled){background:var(--faint)}.switch[aria-checked=true]:hover:not(:disabled){background:var(--accent)}.field{display:grid;gap:6px;margin:12px 0}.field label{font-weight:550}.field input,.field textarea,.field select,.search{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 10px}.field textarea{min-height:90px;resize:vertical}.search{margin-bottom:12px}.pill{display:inline-flex;padding:3px 8px;border-radius:20px;background:var(--accent-bg);color:var(--accent);font-size:11px;font-weight:600}.paircode{font:600 28px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:3px;color:var(--text);text-align:center;padding:15px 4px;background:var(--surface);border:1px solid var(--line);border-radius:9px;margin:12px 0}.messages{display:grid;gap:12px;max-height:55vh;overflow:auto}.message{border:1px solid var(--line);border-radius:9px;padding:12px}.message b{display:block;color:var(--muted);font-size:11px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}.message p{white-space:pre-wrap;overflow-wrap:anywhere}.dialog{width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}.dialog::backdrop{background:#18201d66;backdrop-filter:blur(2px)}.dialog .actions{justify-content:flex-end;margin-top:19px}.dialog h2{font-size:19px}.dialog p{margin-top:7px}.dialog-head{display:flex;align-items:center;gap:10px}.linkbutton{border:0;padding:0;color:var(--accent);background:transparent}.foot{border-top:1px solid var(--line);margin-top:28px;padding-top:12px;color:var(--faint);font-size:11px}details summary{cursor:pointer;color:var(--muted);font-weight:550}.project-path{overflow-wrap:anywhere}.busy{opacity:.7}.screenreader{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:540px){.shell{padding:18px 15px 25px}.header{margin-bottom:18px}.tabs{gap:17px;margin-bottom:18px}.row{padding:11px 10px;gap:9px}.statusline{flex-wrap:wrap}.statusline .actions{width:100%;padding-top:2px}.statusline .actions button{flex:1}.section{margin-top:22px}h1{font-size:21px}.toolbar{gap:4px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.previews{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.previews img{max-width:140px;max-height:100px;border:1px solid var(--line);border-radius:8px;object-fit:contain}.version-list{max-height:48vh;overflow:auto;overscroll-behavior:contain}.version-list .row{padding:9px 10px}.version-list h3{overflow-wrap:anywhere}.handoff-picker{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;display:flex;align-items:flex-start;gap:8px;flex-direction:column}.handoff-picker>span{font-size:12px;color:var(--muted)}.device-select{position:relative;width:100%}.device-trigger{display:flex;align-items:center;gap:7px;max-width:100%;padding:6px 9px;background:var(--surface)}.device-trigger .chevron,.device-trigger .chevron svg{width:14px;height:14px;color:var(--muted)}.device-menu{margin-top:6px;border:1px solid var(--line);border-radius:9px;padding:4px;background:var(--bg);box-shadow:0 3px 12px #0001}.device-menu button{display:flex;align-items:center;gap:9px;width:100%;border:0;text-align:left;background:transparent;padding:8px;font-weight:500;white-space:normal}.device-menu button[aria-checked=true]{background:var(--accent-bg);color:var(--accent)}.device-menu .smalltext{margin-left:auto}.review-details{display:grid;gap:8px;margin:12px 0}.review-details .review-row{border:1px solid var(--line);border-radius:8px;padding:9px 11px;overflow-wrap:anywhere}.review-details .review-row b{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}.handoff-id{display:block;overflow-wrap:anywhere;font-size:12px;margin-top:8px;user-select:all}.prepared-list .row{align-items:flex-start}.handoff-actions{gap:6px}.dialog .actions{margin-top:14px}.dialog .actions button{white-space:normal}
+
+/* Host tokens follow the MCP Apps host style contract. System colors remain the fallback. */
+:root{--radius:8px;--accent:#303534;--accent-bg:#e9eceb;--focus:#568bd6;font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif);font-size:var(--font-text-md-size,14px);line-height:var(--font-text-md-line-height,1.45)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--accent:#e5e9e7;--accent-bg:#373b39;--focus:#8bb8f4}}
+:root[data-theme=dark]{--accent:#e5e9e7;--accent-bg:#373b39;--focus:#8bb8f4}
+:root[data-host-styles=true]{--bg:var(--color-background-primary,#fff);--surface:var(--color-background-secondary,#f5f5f5);--hover:var(--color-background-tertiary,#e9e9e9);--line:var(--color-border-secondary,var(--color-border-primary,#dedede));--text:var(--color-text-primary,#222);--muted:var(--color-text-secondary,#626262);--faint:var(--color-text-tertiary,#858585);--accent:var(--color-text-primary,#222);--accent-bg:var(--color-background-tertiary,#e9e9e9);--on:var(--color-text-inverse,#fff);--warn:var(--color-text-warning,#89600c);--warn-bg:var(--color-background-warning,#fff3d9);--bad:var(--color-text-danger,#b43e3e);--focus:var(--color-ring-primary,#568bd6);--radius:var(--border-radius-md,8px);color-scheme:normal}
+.shell{max-width:820px;padding:20px 22px 24px}.header{gap:8px;margin-bottom:16px;min-height:28px}.mark{width:28px;height:28px;border-radius:7px}.mark svg{width:23px;height:23px}.brand{font-size:var(--font-heading-xs-size,16px);font-weight:var(--font-weight-semibold,600);letter-spacing:-.25px}.header .sub{display:none}body[data-active-tab=overview] #headerStatus{display:none}
+.tabs{gap:18px;margin-bottom:17px}.tabs button{padding:0 1px 8px;font-size:var(--font-text-sm-size,13px);font-weight:var(--font-weight-medium,550)}.tabs button[aria-selected=true]{border-bottom-width:2px}
+h1{font-size:var(--font-heading-md-size,20px);letter-spacing:-.35px;font-weight:var(--font-weight-semibold,600)}h2{font-size:var(--font-heading-xs-size,16px);letter-spacing:-.2px;font-weight:var(--font-weight-semibold,600)}h3{font-size:var(--font-text-md-size,14px);font-weight:var(--font-weight-medium,550)}
+.smalltext,.sub,.state,.handoff-picker>span{font-size:var(--font-text-sm-size,12px)}.section{margin-top:19px}.section-title{margin-bottom:8px}.panel{border-radius:var(--border-radius-md,8px)}.row{padding:10px 12px;gap:10px}.row .device-icon{width:30px;height:30px;border-radius:7px;background:var(--surface)}.device-icon svg{width:17px;height:17px}
+.statusline{padding:11px 12px;gap:10px;border-radius:var(--border-radius-md,8px);background:var(--surface)}.status-icon{width:30px;height:30px;border-radius:8px;color:var(--text);background:var(--hover)}.status-icon svg{width:17px;height:17px}
+button{border-radius:var(--border-radius-md,7px);padding:6px 10px;font-weight:var(--font-weight-medium,550)}button.small{font-size:var(--font-text-sm-size,12px);padding:4px 8px}button.primary{background:var(--text);color:var(--bg);border-color:var(--text)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.switch{width:32px;height:18px;border-radius:999px}.switch::before{width:14px;height:14px}.switch[aria-checked=true]::before{transform:translateX(14px)}.dot.online{background:var(--color-text-success,#31936f)}.dot.error{background:var(--bad)}
+.dialog{border-radius:var(--border-radius-lg,12px);padding:17px;box-shadow:var(--shadow-md,0 8px 28px #17272325)}.dialog::backdrop{background:#161b1a55;backdrop-filter:none}.dialog h2{font-size:var(--font-heading-sm-size,18px)}.dialog .actions{margin-top:12px}.dialog .message{padding:9px 10px;border-radius:7px}.messages{gap:7px;max-height:42vh}.message b{font-size:var(--font-text-xs-size,11px);text-transform:none;letter-spacing:0;margin-bottom:3px}
+.handoff-picker{padding-top:9px;margin-top:10px;gap:5px}.device-trigger{padding:5px 8px}.device-menu{border-radius:var(--border-radius-md,8px);box-shadow:var(--shadow-sm,0 2px 8px #0001)}.device-menu button{padding:6px 8px}.review-details{gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}.review-details .review-row{border:0;border-radius:0;padding:7px 10px}.review-details .review-row+.review-row{border-top:1px solid var(--line)}.review-details .review-row b{margin-bottom:1px;font-weight:var(--font-weight-medium,550)}
+@media(max-width:540px){.shell{padding:14px 12px 18px}.header{margin-bottom:12px}.tabs{gap:13px;margin-bottom:14px}.row{padding:9px 8px;gap:7px}.dialog{width:calc(100% - 20px);max-height:calc(100% - 20px);padding:12px}.dialog .actions{gap:5px}.device-menu button{gap:6px}.device-menu .smalltext{font-size:11px}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-mark" viewBox="0 0 64 64"><path d="M27 15H20a8 8 0 0 0-8 8v14a8 8 0 0 0 8 8h4l-3 6 11-6"/><path d="M37 49h7a8 8 0 0 0 8-8V27a8 8 0 0 0-8-8h-4l3-6-11 6" stroke="#e4f3ef"/><path d="M27 27h10m-10 5h10m-10 5h10" stroke-width="2.5"/></symbol>
+<symbol id="i-desktop" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+<symbol id="i-laptop" viewBox="0 0 24 24"><path d="M5 16V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10M3 16h18l1 3H2z"/></symbol>
+<symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2z"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</defs></svg>
+<div class="shell">
+<header class="header">
+<div class="mark" aria-hidden="true"><svg><use href="#i-mark"/></svg></div>
+<div class="grow"><div class="brand">ChatSeam</div><div class="sub">Pick up where you left off.</div></div>
+<div class="toolbar" id="headerStatus"></div>
+</header>
+<nav class="tabs" role="tablist" aria-label="ChatSeam">
+<button role="tab" id="tab-overview" aria-controls="content" aria-selected="true" data-tab="overview">Overview</button>
+<button role="tab" id="tab-conversations" aria-controls="content" aria-selected="false" data-tab="conversations">Conversations</button>
+<button role="tab" id="tab-projects" aria-controls="content" aria-selected="false" data-tab="projects">Projects</button>
+<button role="tab" id="tab-settings" aria-controls="content" aria-selected="false" data-tab="settings">Settings</button>
+</nav>
+<div id="feedback" aria-live="polite"></div>
+<main id="content" role="tabpanel" aria-labelledby="tab-overview"><div class="empty">Connecting to ChatSeam…</div></main>
+<footer class="foot">Local-first synchronization · ChatSeam</footer>
+</div>
+<dialog id="dialog" class="dialog" aria-labelledby="dialogTitle"></dialog>
+<script>
+
+const $=s=>document.querySelector(s), content=$("#content"), dialog=$("#dialog"), feedback=$("#feedback");
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const icon=n=>'<svg aria-hidden="true"><use href="#i-'+n+'"/></svg>';
+const btn=(label,action,attrs="",cls="")=>'<button type="button" class="'+cls+'" data-action="'+action+'" '+attrs+'>'+label+'</button>';
+const attr=(key,value)=>'data-'+key+'="'+esc(value)+'"';
+const time=v=>{if(!v)return "Never";let d=new Date(typeof v==="number"?v*1000:v);return Number.isNaN(d.getTime())?"Unknown":d.toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});};
+let tab="overview", state=null, modal=null, busy=false, query="", viewed=null, pairStarted=false, pairCode="", lastError="", toastTimer, lastRender="", nextId=1;
+const pending=new Map();
+function rpc(method,params){
+ return new Promise((resolve,reject)=>{
+  const id=nextId++,timer=setTimeout(()=>{pending.delete(id);reject(Error("Codex did not respond. Try again."));},25000);
+  pending.set(id,{resolve,reject,timer});
+  window.parent.postMessage({jsonrpc:"2.0",id,method,params},"*");
+ });
+}
+function notify(method,params={}){window.parent.postMessage({jsonrpc:"2.0",method,params},"*");}
+function unpack(r){
+ if(r?.isError){let msg=r.content?.find(x=>x.type==="text")?.text;throw Error(msg||"ChatSeam could not complete the request.");}
+ if(r?.structuredContent)return r.structuredContent;
+ const t=r?.content?.find(x=>x.type==="text")?.text;
+ if(t){try{return JSON.parse(t);}catch{throw Error(t.slice(0,300));}}
+ throw Error("ChatSeam returned no status.");
+}
+async function call(action,args={}){
+ return unpack(await rpc("tools/call",{name:"chatseam_action",arguments:{action,...args}}));
+}
+window.addEventListener("message",e=>{
+ if(e.source!==window.parent||!e.data||e.data.jsonrpc!=="2.0")return;
+ const m=e.data;
+ if(m.id!==undefined&&pending.has(m.id)){
+  const p=pending.get(m.id);pending.delete(m.id);clearTimeout(p.timer);
+  m.error?p.reject(Error(m.error.message||"Codex rejected the request.")):p.resolve(m.result);
+ }else if(m.method==="ui/notifications/tool-result"){
+  try{const x=unpack(m.params);if(x.status){mergeState(x);render();}}catch{}
+ }else if(m.method==="ui/notifications/host-context-changed")applyHost(m.params);
+});
+
+let hostProperties=[],hostTheme="";
+function applyHost(ctx){
+ const h=ctx?.hostContext||ctx||{},root=document.documentElement;
+ const theme=h.theme;
+ const vars=h.styles?.variables;
+ if((theme&&theme!==hostTheme&&!vars)||vars){
+  for(const key of hostProperties)root.style.removeProperty(key);
+  hostProperties=[];delete root.dataset.hostStyles;
+ }
+ if(theme==="dark"||theme==="light"){root.dataset.theme=theme;hostTheme=theme;}
+ if(vars&&typeof vars==="object"){
+  const allowed=/^--(?:color-(?:background|text|border|ring)-(?:primary|secondary|tertiary|inverse|ghost|info|danger|success|warning|disabled)|font-(?:sans|mono|weight-(?:normal|medium|semibold|bold)|(?:text|heading)-(?:xs|sm|md|lg|xl)-(?:size|line-height))|border-(?:radius-(?:xs|sm|md|lg|xl|full)|width-regular)|shadow-(?:hairline|sm|md|lg))$/;
+  for(const [key,value] of Object.entries(vars)){
+   if(!allowed.test(key)||typeof value!=="string"||value.length>240||/[;{}@]|url\s*\(/i.test(value))continue;
+   root.style.setProperty(key,value);hostProperties.push(key);
+  }
+  if(hostProperties.length)root.dataset.hostStyles="true";
+ }
+}
+function message(text,error=false){
+ if(!text)dialog.querySelector(".dialog-error")?.remove();
+ if(dialog.open&&error){let n=dialog.querySelector(".dialog-error");if(!n){n=document.createElement("div");n.className="notice error dialog-error";n.setAttribute("role","alert");dialog.querySelector(".actions").before(n);}n.textContent=text;return;}
+ feedback.innerHTML=text?'<div class="notice '+(error?"error":"")+'" role="'+(error?"alert":"status")+'">'+icon("info")+'<span>'+esc(text)+'</span></div>':"";
+ clearTimeout(toastTimer);
+ if(text&&!error)toastTimer=setTimeout(()=>{feedback.innerHTML="";},5000);
+}
+function statusLabel(s){
+ const value=String(s?.state||"").toLowerCase();
+ if(s?.paused)return "Paused";
+ if(value.includes("sync"))return "Syncing";
+ if(value.includes("error"))return "Needs attention";
+ if(value.includes("online")||value.includes("connected"))return "Connected";
+ return "Waiting for devices";
+}
+function dot(s){let l=statusLabel(s);return '<span class="dot '+(l==="Connected"?"online":l==="Syncing"?"syncing":l==="Needs attention"?"error":"")+'"></span>';}
+function sectionTitle(title,action=""){return '<div class="section-title"><h2 class="grow">'+esc(title)+'</h2>'+action+'</div>';}
+function empty(title,desc,action=""){return '<div class="empty"><h3>'+esc(title)+'</h3><div class="smalltext">'+esc(desc)+'</div>'+action+'</div>';}
+function rowIcon(n){return '<span class="device-icon">'+icon(n)+'</span>';}
+function switcher(on,action,attrs="",label=""){return '<button type="button" role="switch" aria-checked="'+!!on+'" aria-label="'+esc(label)+'" class="switch" data-action="'+action+'" '+attrs+'></button>';}
+function setting(title,desc,on,action,attrs="",disabled=false){
+ return '<div class="row"><div class="grow"><h3>'+esc(title)+'</h3><p class="smalltext">'+esc(desc)+'</p></div>'+switcher(on,action,attrs+(disabled?" disabled":""),title)+'</div>';
+}
+function overview(){
+ const s=state.status||{},ds=state.devices||[],enabled=!!s.enabled;
+ if(!enabled)return '<h1>Set up ChatSeam</h1><p class="muted" style="margin-top:7px">Synchronize saved conversations and project organization between trusted computers on your local network.</p><div class="section statusline"><span class="status-icon">'+icon("lock")+'</span><div class="grow"><h3>Synchronization is off</h3><p class="smalltext">Enable the local helper to begin. Project files stay off by default.</p></div>'+btn("Enable ChatSeam","enable","","primary")+'</div>';
+ const label=statusLabel(s);
+ const devices=ds.length?ds.map(d=>'<div class="row">'+rowIcon(String(d.kind).toLowerCase().includes("laptop")?"laptop":"desktop")+'<div class="grow"><h3 class="ellipsis">'+esc(d.name||"Computer")+'</h3><div class="smalltext">'+(d.lastSync?"Last synced "+esc(time(d.lastSync)):"No completed sync yet")+'</div></div><span class="state">'+dot({state:d.state})+esc(String(d.state||"Offline").replace(/^./,c=>c.toUpperCase()))+'</span>'+btn("Disconnect","disconnect",attr("id",d.id),"small ghost")+'</div>').join(""):empty("No paired computers","Open ChatSeam on your other computer to pair it.",btn("Pair a computer","pair-dialog","","small"));
+ const conflicts=state.conflicts||[];
+ return '<div class="statusline"><span class="status-icon">'+icon("sync")+'</span><div class="grow"><h2>'+esc(label)+'</h2><p class="smalltext">'+(s.lastSync?"Last synchronized "+esc(time(s.lastSync)):"No successful synchronization yet")+'</p></div><div class="actions">'+btn(s.paused?"Resume":"Pause","pause",attr("value",!s.paused),"")+btn("Sync now","sync",s.paused?"disabled":"","primary")+'</div></div>'+
+ (s.warning?'<div class="notice warn section">'+icon("info")+'<span>'+esc(s.warning)+'</span></div>':"")+
+ '<section class="section">'+sectionTitle("Connected computers",btn(icon("plus")+" Pair computer","pair-dialog","","small"))+'<div class="panel">'+devices+'</div></section>'+
+ (Array.isArray(state.handoffs)&&state.handoffs.length?'<section class="section">'+sectionTitle("Prepared conversations")+'<div class="panel prepared-list">'+state.handoffs.map(h=>'<div class="row">'+rowIcon("chat")+'<div class="grow"><h3 class="ellipsis">'+esc(h.title||"Conversation")+'</h3><div class="smalltext">Ready to open on this computer</div></div>'+btn("Details","prepared-details",attr("id",h.id),"small")+'</div>').join("")+'</div></section>':"")+
+ (state.currentThreadId?'<section class="section">'+sectionTitle("Current conversation")+'<div class="panel"><div class="row">'+rowIcon("chat")+'<div class="grow"><h3>Current Codex conversation</h3><div class="smalltext">View its saved copy and choose a computer.</div></div>'+btn("View","open",attr("id",String(state.currentThreadId).startsWith("t:")?state.currentThreadId:"t:"+state.currentThreadId),"small")+'</div></div></section>':"")+
+ (conflicts.length?'<section class="section">'+sectionTitle("Needs attention")+'<div class="panel">'+conflicts.map(c=>'<div class="row"><div class="grow"><h3>'+esc(c.title||c.id)+'</h3><p class="smalltext">'+esc(c.kind||"Conflict")+'</p></div>'+btn("Review","conflict-dialog",attr("id",c.id),"small")+'</div>').join("")+'</div></section>':"")+
+ '<section class="section">'+sectionTitle("Synchronization")+'<div class="panel">'+setting("Conversations","Saved history and conversation organization",state.settings?.conversations,"setting",attr("key","conversations"))+setting("Projects","Project names, grouping and folder associations",state.settings?.projects,"setting",attr("key","projects"))+setting("Attachments","Inline images in saved messages",state.settings?.attachments,"setting",attr("key","attachments"))+setting("Project files","Opt in for each project in Projects",state.settings?.files,"setting",attr("key","files"))+'</div></section>';
+}
+function conversations(){
+ const list=state.conversations||[];
+ const entries=list.map(c=>'<div class="row">'+rowIcon("chat")+'<div class="grow"><h3 class="ellipsis">'+esc(c.title||"Untitled conversation")+'</h3><div class="smalltext">'+esc([c.project,c.section,c.archived?"Archived":null,c.pinned?"Pinned":null,c.updatedAt?time(c.updatedAt):null].filter(Boolean).join(" · "))+'</div></div>'+btn("Open","open",attr("id",c.id),"small")+'</div>').join("");
+ return '<h1>Conversations</h1><p class="smalltext" style="margin:5px 0 15px">Browse saved local copies, even when the other computer is offline.</p><input class="search" id="search" type="search" placeholder="Search conversations" aria-label="Search conversations" value="'+esc(query)+'"><div class="panel">'+(entries||empty("No conversations found",query?"Try another search.":"Synchronized conversations will appear here."))+'</div>';
+}
+function projects(){
+ const list=state.projects||[];
+ return '<h1>Projects</h1><p class="smalltext" style="margin:5px 0 15px">Map folders for each computer. File transfer is optional.</p><div class="panel">'+(list.map(p=>'<div class="row">'+rowIcon("folder")+'<div class="grow"><h3 class="ellipsis">'+esc(p.name||"Project")+'</h3><div class="smalltext project-path">'+esc(p.path||"Folder not mapped")+'</div></div>'+btn("Configure","project-dialog",attr("id",p.id),"small")+'</div>').join("")||empty("No projects yet","Projects will appear after synchronization."))+'</div>';
+}
+function settings(){
+ const s=state.settings||{};
+ return '<h1>Settings</h1><p class="smalltext" style="margin:5px 0 15px">Preferences apply to this computer.</p><div class="panel">'+
+ setting("Conversations","Synchronize saved conversations",s.conversations,"setting",attr("key","conversations"),!state.status?.enabled)+
+ setting("Projects","Synchronize project organization",s.projects,"setting",attr("key","projects"),!state.status?.enabled)+
+ setting("Attachments","Include inline images in saved messages",s.attachments,"setting",attr("key","attachments"),!state.status?.enabled)+
+ setting("Project files","Allow per-project file synchronization",s.files,"setting",attr("key","files"),!state.status?.enabled)+'</div>'+
+ '<section class="section"><details><summary>Advanced settings</summary><div style="margin-top:12px" class="panel"><div class="row"><div class="grow"><h3>File exclusions</h3><p class="smalltext">Add one pattern per line. Built-in exclusions always apply.</p></div>'+btn("Edit","excludes-dialog","","small")+'</div><div class="row"><div class="grow"><h3>Local helper</h3><p class="smalltext">Stop synchronization and remove this computer’s trusted devices.</p></div>'+btn("Disable","disable-dialog",state.status?.enabled?"":"disabled","small danger")+'</div></div></details></section>';
+}
+function render(){
+ if(!state)return;
+ document.body.dataset.activeTab=tab;
+ const s=state.status||{};
+ $("#headerStatus").innerHTML='<span class="state">'+dot(s)+esc(s.enabled?statusLabel(s):"Off")+'</span>';
+ document.querySelectorAll("[data-tab]").forEach(b=>{b.setAttribute("aria-selected",String(b.dataset.tab===tab));b.tabIndex=b.dataset.tab===tab?0:-1;});
+ content.setAttribute("aria-labelledby","tab-"+tab);
+ const html=({overview,conversations,projects,settings}[tab])();
+ if(html!==lastRender){content.innerHTML=html;lastRender=html;}
+ if(modal==="pair"&&pairStarted)updatePair();
+}
+
+function showDialog(kind,title,body,actions){
+ modal=kind;
+ dialog.innerHTML='<div class="dialog-head"><h2 class="grow" id="dialogTitle">'+esc(title)+'</h2>'+btn(icon("close"),"close",'aria-label="Close dialog"',"icon ghost")+'</div>'+body+'<div class="actions">'+actions+'</div>';
+ if(!dialog.open)dialog.showModal();
+ (dialog.querySelector("input,textarea")||dialog.querySelector("button"))?.focus({preventScroll:true});
+}
+function closeDialog(){
+ const old=modal;modal=null;
+ if(old?.startsWith("handoff"))clearHandoff();
+ if(dialog.open)dialog.close();
+ if(old==="pair"&&pairStarted){
+  pairStarted=false;pairCode="";
+  call("cancel_pair").then(x=>{if(x.status){mergeState(x);render();}}).catch(()=>{});
+ }
+}
+function pairDialog(){
+ pairStarted=false;pairCode="";
+ showDialog("pair","Pair a computer",'<p class="muted">Open ChatSeam on both computers and start pairing. Compare the verification codes before trusting the connection.</p><div class="field"><label for="pairAddress">Computer address <span class="smalltext">Optional</span></label><input id="pairAddress" placeholder="192.168.1.20:port" autocomplete="off" spellcheck="false"><span class="smalltext">Leave blank to discover computers on your local network.</span></div>',btn("Cancel","close","","")+btn("Start pairing","start-pair","","primary"));
+}
+function updatePair(){
+ if(!state||!pairStarted||modal!=="pair")return;
+ const p=state.pairing||{},code=p.code||"";
+ if(code===pairCode&&(dialog.querySelector("[data-pair-wait]")||dialog.querySelector('[data-action="approve"]')))return;
+ pairCode=code;
+ if(code){
+  showDialog("pair","Verify this computer",'<p class="muted">Confirm that both computers display the same code. Only approve a computer you recognize.</p>'+(p.name?'<p class="smalltext">Computer '+esc(p.name)+'</p>':"")+'<div class="paircode" aria-label="Verification code">'+esc(code)+'</div><p class="smalltext">The code expires shortly. Reject the request if the codes differ.</p>',btn("Reject","close","","")+btn("Codes match","approve",attr("code",code),"primary"));
+ }else{
+  showDialog("pair","Waiting for a computer",'<p class="muted" data-pair-wait>Start pairing on the other computer. ChatSeam will show a code when it finds a peer.</p><div class="paircode" aria-label="Waiting">···</div>',btn("Cancel pairing","close","",""));
+ }
+}
+function projectDialog(id){
+ const p=(state.projects||[]).find(x=>x.id===id);
+ if(!p)return;
+ showDialog("project","Configure "+(p.name||"project"),'<p class="muted">Choose this computer’s local folder. File synchronization requires explicit opt-in.</p><div class="field"><label for="projectPath">Local folder</label><input id="projectPath" value="'+esc(p.path||"")+'" placeholder="C:\\Projects\\Example" autocomplete="off" spellcheck="false"></div><label class="inline"><input type="checkbox" id="projectFiles" '+(p.files?"checked":"")+'> Synchronize files for this project</label><p class="smalltext">Conflicting local files will be preserved for review.</p>',btn("Cancel","close","","")+btn("Save","save-project",attr("id",id),"primary"));
+}
+function conflictDialog(id){
+ const c=(state.conflicts||[]).find(x=>x.id===id);
+ if(!c)return;
+ showDialog("conflict","Review conflict",'<p class="muted">'+esc(c.title||id)+' has changes on more than one computer. Choose the version to keep. Previous versions remain available for recovery.</p>',btn("Cancel","close","","")+btn("Keep local","resolve",attr("id",id)+' data-choice="local"',"")+btn("Use remote","resolve",attr("id",id)+' data-choice="remote"',"primary"));
+}
+
+
+let currentConversation=null,selectedTarget="local",handoffSession=null,handoffTimer,pendingProject=null;
+function pickerMarkup(){
+ const target=selectedTarget==="local"?null:(state.devices||[]).find(d=>d.id===selectedTarget);
+ const name=target?.name||state.device?.name||"This PC";
+ const kind=String(target?.kind||"desktop").toLowerCase().includes("laptop")?"laptop":"desktop";
+ const choices=[{id:"local",name:"Continue on this PC",kind:"desktop",online:true},...(state.devices||[]).map(d=>({...d,online:["online","syncing","connected"].includes(String(d.state).toLowerCase())}))];
+ return '<div class="handoff-picker"><span>Prepare on</span><div class="device-select">'+
+  '<button type="button" class="device-trigger" data-action="device-menu" aria-label="Choose computer, '+esc(name)+'" aria-haspopup="menu" aria-expanded="false">'+icon(kind)+'<span class="ellipsis">'+esc(name)+'</span><span class="chevron">'+icon("chevron")+'</span></button>'+
+  '<div class="device-menu" role="menu" aria-label="Choose a computer" hidden>'+choices.map(d=>
+   '<button type="button" role="menuitemradio" aria-checked="'+(d.id===selectedTarget)+'" data-action="device-choice" '+attr("target",d.id)+' '+(!d.online?"disabled":"")+'>'+
+   icon(String(d.kind).toLowerCase().includes("laptop")?"laptop":"desktop")+'<span class="grow">'+esc(d.name||"Computer")+'</span><span class="smalltext">'+(d.id==="local"?"This PC":d.online?"Recently connected":"Offline")+'</span></button>'
+  ).join("")+'</div></div></div>';
+}
+function closePicker(){
+ const m=dialog.querySelector(".device-menu"),b=dialog.querySelector(".device-trigger");
+ if(m)m.hidden=true;
+ if(b)b.setAttribute("aria-expanded","false");
+}
+function selectDevice(target){
+ if(target!=="local"&&!(state.devices||[]).some(d=>d.id===target&&["online","syncing","connected"].includes(String(d.state).toLowerCase())))return;
+ selectedTarget=target;
+ const old=dialog.querySelector(".handoff-picker");
+ if(old){old.outerHTML=pickerMarkup();dialog.querySelector(".device-trigger")?.focus();}
+ const next=dialog.querySelector('[data-action="review-handoff"]');
+ if(next)next.textContent=target==="local"?"Continue in Codex":"Review handoff";
+}
+function openDialog(c){
+ if(currentConversation?.id!==c.id)selectedTarget="local";
+ currentConversation=c;
+ const items=(c.messages||[]).map(m=>'<article class="message"><b>'+esc(m.role||"Message")+'</b><p>'+esc(m.text||"")+'</p></article>').join("");
+ const images=(Array.isArray(c.images)?c.images:[]).slice(0,12).filter(i=>
+   ["image/png","image/jpeg","image/webp"].includes(i.mime)&&typeof i.data==="string"&&i.data.length<=8*1024*1024&&/^[A-Za-z0-9+/]+={0,2}$/.test(i.data)
+ ).map((i,n)=>'<img alt="Saved inline image '+(n+1)+'" src="data:'+i.mime+';base64,'+i.data+'">').join("");
+ const note=c.pending?'<div class="notice warn" style="margin-top:12px">'+icon("info")+'<span>Newer turns are saved in ChatSeam. Continue to create a new Codex copy with the latest saved context.</span></div>':"";
+ showDialog("conversation",c.title||"Conversation",note+'<div class="messages" style="margin-top:14px">'+(items||empty("No readable messages","This conversation has no available text."))+'</div>'+(images?'<div class="previews" aria-label="Saved inline images">'+images+'</div>':"")+pickerMarkup(),btn("Versions","versions",attr("id",c.id),"")+btn("Close","close","","")+btn(selectedTarget==="local"?"Continue in Codex":"Review handoff","review-handoff",attr("id",c.id),"primary"));
+}
+function meaningful(value){
+ if(Array.isArray(value))return value.length>0;
+ if(typeof value==="string")return value.length>0;
+ return !!value;
+}
+
+function reviewDetails(h,session){
+ const rows=[];
+ const projectId=typeof h.project==="string"?h.project.replace(/^p:/,""):"";
+ const project=(state.projects||[]).find(p=>String(p.id).replace(/^p:/,"")===projectId);
+ rows.push(["Project",project?.name||"Unassigned"]);
+ if(h.path)rows.push(["Workspace folder",h.path]);
+ else if(projectId&&!meaningful(h.missing)&&session.target!=="local")rows.push(["Workspace folder","Mapped on destination"]);
+ if(meaningful(h.missing))rows.push(["Missing workspace",typeof h.missing==="string"?h.missing:"The project folder is missing on the destination."]);
+ if(meaningful(h.dirty))rows.push(["Local changes",typeof h.dirty==="string"?h.dirty:"Uncommitted changes exist in the workspace."]);
+ if(meaningful(h.differences))rows.push(["Workspace differences",typeof h.differences==="string"?h.differences:"The workspaces differ. Review changes on the destination."]);
+ if(h.files!==undefined)rows.push(["Project files",h.files?"File synchronization enabled":"File synchronization is off"]);
+ return '<div class="review-details">'+rows.map(([k,v])=>'<div class="review-row"><b>'+esc(k)+'</b>'+esc(v)+'</div>').join("")+'</div>';
+}
+function clearHandoff(){
+ clearTimeout(handoffTimer);handoffSession=null;
+}
+function reviewHandoff(session,h){
+ session.projectId=typeof h.project==="string"?h.project.replace(/^p:/,""):"";
+ const local=session.target==="local",ready=h.status==="ready"&&h.ready!==false&&(local||h.online!==false);
+ const name=h.name||(local?"This PC":"Destination");
+ const warnings=meaningful(h.active)?'<div class="notice warn">'+icon("info")+'<span>A task is still running. Finish or stop it on the original computer. ChatSeam will only copy saved state.</span></div>':"";
+ const needsFiles=(meaningful(h.missing)||meaningful(h.differences))&&!h.files;
+ const map=needsFiles?btn("Project settings","handoff-projects","",""):"";
+ showDialog("handoff-review","Review handoff",'<p class="muted">'+esc(h.message||"Review the workspace before preparing a saved conversation copy.")+'</p>'+
+  '<p class="smalltext">Destination '+esc(name)+'</p>'+reviewDetails(h,session)+warnings+
+  (needsFiles?'<p class="smalltext">To include project files, review the project settings and opt in on the computers involved.</p>':""),
+  btn("Back","handoff-back","","")+map+btn("Prepare copy","prepare-handoff",ready?"":"disabled","primary"));
+ session.ready=ready;
+}
+function preparedDialog(h,local){
+ const id=typeof h.threadId==="string"?h.threadId:"";
+ showDialog("handoff-prepared","Copy prepared",'<p class="muted">'+esc(h.message||"The saved conversation copy is ready.")+'</p>'+
+  (!local?'<p class="smalltext">Open ChatSeam on the destination computer to open the copy in Codex.</p>':"")+
+  (id?'<code class="handoff-id">'+esc(id)+'</code>':""),
+  btn("Done","close","","")+(local&&id?btn("Open in Codex","open-prepared",attr("id",id),"primary"):""));
+}
+function waitingHandoff(session){
+ const title=session.phase==="prepare"?"Preparing copy":"Checking workspace";
+ showDialog("handoff-wait",title,'<p class="muted" role="status">'+
+  (session.phase==="prepare"?"Waiting for the destination to prepare the saved conversation.":"Checking the destination’s workspace and project settings.")+'</p>',
+  btn("Close","close","",""));
+}
+async function checkHandoff(session){
+ if(handoffSession!==session)return;
+ const x=await run("handoff_check",{id:session.id,target:session.target});
+ if(handoffSession!==session)return;
+ if(!x?.handoff){
+  showDialog("handoff-error","Workspace check unavailable",'<p class="muted">ChatSeam could not complete the workspace check. Try again when the destination is available.</p>',btn("Back","handoff-back","","")+btn("Try again","retry-handoff","","primary"));return;
+ }
+ const h=x.handoff;
+ if(h.status==="prepared"&&h.threadId){clearHandoff();preparedDialog(h,session.target==="local");return;}
+ if(h.status==="pending"||(session.phase==="prepare"&&h.status==="ready")){
+  if(Date.now()-session.started>90000){
+   showDialog("handoff-error","Check timed out",'<p class="muted">The destination has not confirmed the result. Check again when it is available.</p>',btn("Back","handoff-back","","")+btn("Check again","retry-handoff","","primary"));return;
+  }
+  if(modal!=="handoff-wait")waitingHandoff(session);
+  handoffTimer=setTimeout(()=>checkHandoff(session),2500);return;
+ }
+ if(session.phase==="prepare"){
+  reviewHandoff(session,h);return;
+ }
+ reviewHandoff(session,h);
+}
+function startHandoff(id){
+ clearHandoff();
+ if(selectedTarget!=="local"&&!(state.devices||[]).some(d=>d.id===selectedTarget&&["online","syncing","connected"].includes(String(d.state).toLowerCase()))){
+  showDialog("handoff-error","Computer unavailable",'<p class="muted">Choose an available computer to check its workspace.</p>',btn("Back","handoff-back","","primary"));return;
+ }
+ const session={id,target:selectedTarget,phase:"check",ready:false,started:Date.now()};
+ handoffSession=session;waitingHandoff(session);checkHandoff(session);
+}
+function versionsDialog(id,versions){
+ const rows=versions.map(v=>'<div class="row"><div class="grow"><h3>'+esc(v.id?.slice(0,12)||"Version")+'</h3><div class="smalltext">'+esc(time(v.createdAt))+'</div></div>'+btn("Restore","restore",attr("id",id)+' '+attr("version",v.id),"small")+'</div>').join("");
+ showDialog("versions","Conversation versions",'<div class="panel version-list" style="margin-top:13px">'+(rows||empty("No saved versions","Previous versions appear after changes."))+'</div>',btn("Close","close","",""));
+}
+function mergeState(x){
+ if(!x.status)return;
+ if(!Array.isArray(x.conversations)&&Array.isArray(state?.conversations))x.conversations=state.conversations;
+ if(x.status.refreshing&&state){
+  for(const key of ["projects","count","conflicts","devices","settings","device","handoffs"])
+   if(x[key]===undefined&&state[key]!==undefined)x[key]=state[key];
+ }
+ if(x.currentThreadId===undefined&&state?.currentThreadId)x.currentThreadId=state.currentThreadId;
+ state=x;
+}
+let revision=0;
+async function run(action,args={},options={}){
+ if(busy)return null;
+ revision++;busy=true;document.body.classList.add("busy");content.setAttribute("aria-busy","true");message("");
+ try{
+  const x=await call(action,args);
+  if(x.status){mergeState(x);render();}
+  if(options.message&&x.message)message(x.message);
+  return x;
+ }catch(e){message(e.message||"Something went wrong.",true);return null;}
+ finally{busy=false;document.body.classList.remove("busy");content.removeAttribute("aria-busy");}
+}
+async function browse(){
+ const x=await run("browse",{query});
+ if(x?.conversations){state.conversations=x.conversations;render();}
+}
+async function handle(b){
+ const a=b.dataset.action,id=b.dataset.id;
+ if(a==="retry"){await refresh();return;}
+ if(a==="close"){closeDialog();return;}
+ if(a==="enable"){
+  showDialog("enable","Enable ChatSeam",'<p class="muted">ChatSeam will run a local background helper, read saved Codex conversations and project organization, and listen for paired computers on your network. Only approved devices can exchange data.</p><div class="field"><label for="deviceName">Computer name <span class="smalltext">Optional</span></label><input id="deviceName" maxlength="64" placeholder="This computer" autocomplete="off"></div>',btn("Cancel","close","","")+btn("Enable","confirm-enable","","primary"));return;
+ }
+ if(a==="confirm-enable"){
+  const x=await run("enable",{name:$("#deviceName").value.trim()});if(x)closeDialog();return;
+ }
+ if(a==="pair-dialog"){pairDialog();return;}
+ if(a==="start-pair"){
+  const address=$("#pairAddress").value.trim();
+  const x=await run("pair",address?{address}:{});
+  if(x){pairStarted=true;pairCode="";updatePair();}return;
+ }
+ if(a==="approve"){
+  const code=b.dataset.code;
+  const x=await run("approve",{code});
+  if(x){pairStarted=false;closeDialog();message("Verification approved. Waiting for the other computer if needed.");}
+  return;
+ }
+ if(a==="sync"){await run("sync",{}, {message:true});return;}
+ if(a==="pause"){await run("pause",{value:b.dataset.value==="true"},{message:true});return;}
+ if(a==="setting"){
+  const key=b.dataset.key;
+  await run("settings",{settings:{[key]:b.getAttribute("aria-checked")!=="true"}},{message:true});return;
+ }
+ if(a==="disconnect"){
+  showDialog("disconnect","Disconnect computer?",'<p class="muted">This computer will stop syncing with the selected device. Saved local conversations remain available.</p>',btn("Cancel","close","","")+btn("Disconnect","confirm-disconnect",attr("id",id),"danger"));return;
+ }
+ if(a==="confirm-disconnect"){
+  const x=await run("disconnect",{id},{message:true});if(x)closeDialog();return;
+ }
+ if(a==="project-dialog"){projectDialog(id);return;}
+ if(a==="save-project"){
+  const config={id,path:$("#projectPath").value.trim(),files:$("#projectFiles").checked};
+  if(config.files&&!state.settings?.files){
+   pendingProject=config;
+   showDialog("project-opt-in","Allow project file synchronization?",'<p class="muted">Enable file synchronization on this computer for this and any previously opted-in projects. Files remain off for projects without opt-in.</p>',btn("Cancel","cancel-project-opt-in","","")+btn("Enable and save","confirm-project-opt-in","","primary"));return;
+  }
+  const x=await run("project",config,{message:true});if(x)closeDialog();return;
+ }
+ if(a==="cancel-project-opt-in"){const key=pendingProject?.id;pendingProject=null;if(key)projectDialog(key);else closeDialog();return;}
+ if(a==="confirm-project-opt-in"){
+  if(!pendingProject)return;
+  const x=await run("project",pendingProject);
+  if(!x)return;
+  const y=await run("settings",{settings:{files:true}},{message:true});
+  if(y){pendingProject=null;closeDialog();}return;
+ }
+ if(a==="conflict-dialog"){conflictDialog(id);return;}
+ if(a==="resolve"){
+  const x=await run("resolve",{id,choice:b.dataset.choice},{message:true});if(x)closeDialog();return;
+ }
+ if(a==="open"){
+  const x=await run("open",{id});if(x?.conversation){selectedTarget="local";openDialog(x.conversation);}return;
+ }
+ if(a==="device-menu"){
+  const menu=dialog.querySelector(".device-menu"),trigger=dialog.querySelector(".device-trigger");
+  if(!menu||!trigger)return;
+  if(!menu.hidden){closePicker();return;}
+  menu.hidden=false;trigger.setAttribute("aria-expanded","true");
+  (menu.querySelector('[aria-checked="true"]:not(:disabled)')||menu.querySelector("button:not(:disabled)"))?.focus();return;
+ }
+ if(a==="device-choice"){selectDevice(b.dataset.target);return;}
+ if(a==="review-handoff"){startHandoff(id);return;}
+ if(a==="handoff-back"){clearHandoff();if(currentConversation)openDialog(currentConversation);else closeDialog();return;}
+ if(a==="retry-handoff"){
+  if(handoffSession){handoffSession.started=Date.now();waitingHandoff(handoffSession);checkHandoff(handoffSession);}return;
+ }
+ if(a==="prepare-handoff"){
+  const session=handoffSession;if(!session?.ready)return;
+  session.ready=false;session.phase="prepare";waitingHandoff(session);
+  const x=await run("handoff_prepare",{id:session.id,target:session.target});
+  if(handoffSession!==session)return;
+  if(!x){showDialog("handoff-error","Copy could not be prepared",'<p class="muted">Check the destination and try again.</p>',btn("Back","handoff-back","","")+btn("Check again","retry-handoff","","primary"));return;}
+  if(x.handoff?.status==="prepared"&&x.handoff.threadId){clearHandoff();preparedDialog(x.handoff,session.target==="local");return;}
+  handoffTimer=setTimeout(()=>checkHandoff(session),1000);return;
+ }
+ if(a==="handoff-projects"){
+  const remote=handoffSession?.target!=="local",project=handoffSession?.projectId;
+  clearHandoff();closeDialog();tab="projects";lastRender="";render();document.querySelector("#tab-projects")?.focus();
+  if(remote)message("Configure the matching project on the destination computer to include its files.");
+  else if(project&&(state.projects||[]).some(p=>String(p.id).replace(/^p:/,"")===project)){
+   const p=(state.projects||[]).find(p=>String(p.id).replace(/^p:/,"")===project);projectDialog(p.id);
+  }
+  return;
+ }
+ if(a==="prepared-details"){
+  const h=(state.handoffs||[]).find(x=>x.id===id);
+  if(h)preparedDialog(h,true);return;
+ }
+ if(a==="open-prepared"){
+  const x=await run("open_prepared",{id}, {message:true});
+  if(x&&modal==="handoff-prepared")closeDialog();return;
+ }
+ if(a==="continue"){
+  const x=await run("continue",{id});if(x){showDialog("continued","Ready in Codex",'<p class="muted">'+esc(x.message||"Open the new conversation in Codex to continue.")+'</p>'+(x.threadId?'<p class="smalltext project-path">Conversation ID '+esc(x.threadId)+'</p>':""),btn("Done","close","","primary"));}return;
+ }
+ if(a==="versions"){
+  const x=await run("versions",{id});if(x)versionsDialog(id,x.versions||[]);return;
+ }
+ if(a==="restore"){
+  showDialog("restore","Restore this version?",'<p class="muted">This version will become the current copy and may synchronize to paired computers. Other saved versions remain available.</p>',btn("Cancel","close","","")+btn("Restore","confirm-restore",attr("id",id)+" "+attr("version",b.dataset.version),"primary"));return;
+ }
+ if(a==="confirm-restore"){
+  const x=await run("restore",{id,version:b.dataset.version},{message:true});if(x)closeDialog();return;
+ }
+ if(a==="excludes-dialog"){
+  const excludes=state.settings?.excludes||[];
+  showDialog("excludes","File exclusions",'<p class="muted">Add one pattern per line. Built-in exclusions for credentials, Git data and generated files always apply.</p><div class="field"><label for="excludes">Custom patterns</label><textarea id="excludes" spellcheck="false">'+esc(excludes.join("\n"))+'</textarea></div>',btn("Cancel","close","","")+btn("Save","save-excludes","","primary"));return;
+ }
+ if(a==="save-excludes"){
+  const excludes=$("#excludes").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const x=await run("settings",{settings:{excludes}},{message:true});if(x)closeDialog();return;
+ }
+ if(a==="disable-dialog"){
+  showDialog("disable","Disable ChatSeam?",'<p class="muted">Synchronization will stop and trusted devices will be removed from this computer. Saved local copies will remain.</p>',btn("Cancel","close","","")+btn("Disable","confirm-disable","","danger"));return;
+ }
+ if(a==="confirm-disable"){
+  const x=await run("disable",{}, {message:true});if(x)closeDialog();return;
+ }
+}
+document.addEventListener("click",e=>{
+ if(!e.target.closest(".device-select"))closePicker();
+ const t=e.target.closest("[data-tab]");
+ if(t){
+  if(tab===t.dataset.tab)return;
+  tab=t.dataset.tab;lastRender="";message("");render();
+  if(tab==="conversations")browse();return;
+ }
+ const b=e.target.closest("[data-action]");
+ if(b&&!b.disabled&&!busy)handle(b).catch(e=>message(e.message,true));
+});
+dialog.addEventListener("keydown",e=>{
+ const menu=dialog.querySelector(".device-menu"),trigger=dialog.querySelector(".device-trigger");
+ if(!menu||menu.hidden)return;
+ if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closePicker();trigger?.focus();return;}
+ if(!["ArrowUp","ArrowDown","Home","End"].includes(e.key))return;
+ e.preventDefault();
+ const items=[...menu.querySelectorAll("button:not(:disabled)")],i=items.indexOf(document.activeElement);
+ const j=e.key==="Home"?0:e.key==="End"?items.length-1:(i+(e.key==="ArrowDown"?1:-1)+items.length)%items.length;
+ items[j]?.focus();
+});
+dialog.addEventListener("focusout",()=>setTimeout(()=>{
+ if(!dialog.querySelector(".device-select")?.contains(document.activeElement))closePicker();
+},0));
+document.querySelector(".tabs").addEventListener("keydown",e=>{
+ if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+ e.preventDefault();const tabs=[...document.querySelectorAll("[data-tab]")],i=tabs.findIndex(x=>x.dataset.tab===tab);
+ const j=e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;
+ tabs[j].focus();tabs[j].click();
+});
+let searchTimer;
+document.addEventListener("input",e=>{
+ if(e.target.id!=="search")return;
+ query=e.target.value;clearTimeout(searchTimer);
+ searchTimer=setTimeout(async()=>{
+  if(busy){$("#search")?.dispatchEvent(new Event("input",{bubbles:true}));return;}
+  const before=query;const x=await run("browse",{query:before});
+  if(x?.conversations&&tab==="conversations"&&before===query){
+   const focus=document.activeElement?.id==="search",pos=$("#search")?.selectionStart;
+   state.conversations=x.conversations;render();
+   if(focus&&$("#search")){$("#search").focus();try{$("#search").setSelectionRange(pos,pos);}catch{}}
+  }
+ },250);
+});
+dialog.addEventListener("cancel",e=>{e.preventDefault();closeDialog();});
+async function refresh(){
+ if(busy||document.hidden)return;
+ try{
+  const stamp=revision,x=await call("status");if(x.status&&stamp===revision&&!busy){mergeState(x);render();}
+ }catch(e){
+  if(!state){content.innerHTML='<div class="notice error">'+icon("info")+'<span>'+esc(e.message)+'</span></div>'+btn("Try again","retry","","primary");}
+ }
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
+async function init(){
+ try{
+  const r=await rpc("ui/initialize",{protocolVersion:"2026-01-26",appInfo:{name:"ChatSeam",version:"0.1.0"},appCapabilities:{}});
+  applyHost(r?.hostContext);notify("ui/notifications/initialized");await refresh();
+ }catch(e){
+  content.innerHTML='<div class="notice error">'+icon("info")+'<span>'+esc(e.message)+'</span></div>';
+ }
+}
+setInterval(()=>{if(!busy&&!(modal==="pair"&&pairStarted))refresh();},15000);
+setInterval(()=>{if(modal==="pair"&&pairStarted&&!busy)refresh();},2500);
+init();
+</script>
+</body>
+</html>

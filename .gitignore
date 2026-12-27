@@ -1,0 +1,9 @@
+/target/
+/dist/
+/.work/
+*.log
+__pycache__/
+node_modules/
+.env*
+/plugin/bin/*.pdb
+
