@@ -21,8 +21,8 @@ compare all eight digits and reject unexpected requests.
 After both approvals, each installation remembers the other's public key.
 Subsequent connections require that key. Removing a device from the trusted
 list prevents further application messages on existing and new connections.
-The host must also clear trust when synchronization is paused if it wants to
-deny existing connections immediately. No private identity key is sent.
+While paused, every transfer authorization check fails. Resuming permits
+transfers with saved peers again. No private identity key is sent.
 
 ## Framing and limits
 
@@ -35,13 +35,13 @@ version, device name and listener port, followed by each side's approval.
 Conversation and file data are passed to the synchronization layer only after
 the peer's key has been trusted.
 
-The listener accepts local IPv4, IPv6 unique-local, link-local and loopback
-addresses. Connections use bounded handshake and I/O timeouts, a limited number
+The Windows helper listens on IPv4 TCP port 48329. Discovery selects private
+or link-local IPv4 addresses. Loopback is used for isolated simulations.
+Connections use bounded handshake and I/O timeouts, a limited number
 of worker threads and one active session per peer. Discovery is event-driven.
 The reconnect scheduler also retries configured peers every 30 seconds and
 can be woken when local data or settings change. Network firewalls may require
-allowing inbound traffic on a private network. The TCP port is selected by the
-host configuration.
+allowing inbound traffic on a private network.
 
 ## Scope and limitations
 

@@ -19,7 +19,7 @@ The local control channel uses a loopback-only listener with a random 256-bit be
 
 ## Collecting changes
 
-The helper listens for filesystem changes to session directories, the local state database and registered file roots. Bursts are coalesced. A scan after a quiet interval catches missed events. Database notifications only trigger app-server queries. ChatSeam never writes a Codex database or copies a SQLite file.
+The helper listens for filesystem changes to session directories, the local state database and registered file roots. It groups bursts of notifications into a single scan. Watchers remain attached while a scan runs. A database event during capture schedules one follow-up query, limiting repeated notifications from the helper's own app-server. A scan after a quiet interval catches missed events. Database notifications only trigger app-server queries. ChatSeam never writes a Codex database or copies a SQLite file.
 
 The adapter pages through active and archived thread listings and reads individual bounded rollouts. It uses file size, modification time and metadata to avoid reparsing unchanged chats. Names, section IDs, project IDs, ordering and archive state are handled separately from the native rollout. Local maps retain the native IDs selected by that computer. The portable conversation ID is its source UUID. A manually continued copy gets an independent ID.
 

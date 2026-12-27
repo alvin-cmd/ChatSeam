@@ -52,13 +52,15 @@ def exercise(a,b):
     for c in [a,b]:
         c.call("settings",settings={"files":True})
         c.call("project",id=project,path=str(c.folder),files=True)
-    time.sleep(3)
+    time.sleep(5)
     p=helper(b)
+    last_scan = (b.data/"index.json").stat().st_mtime_ns
     cpu=p.cpu_times()
     start=time.monotonic()
     time.sleep(8)
     endcpu=p.cpu_times()
     seconds=time.monotonic()-start
+    assert (b.data/"index.json").stat().st_mtime_ns == last_scan, "An idle helper repeatedly scanned its own projections"
     print(f"Idle sample {seconds:.1f}s, helper CPU {endcpu.user+endcpu.system-cpu.user-cpu.system:.3f}s, working set {p.memory_info().rss/1048576:.1f} MiB",flush=True)
 
     # Distinct text blocks with deterministic hashes. Keep local-only content out.

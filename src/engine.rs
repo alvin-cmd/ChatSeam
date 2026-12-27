@@ -13,6 +13,7 @@ use std::{
     path::PathBuf,
     sync::{
         Arc, Condvar, Mutex,
+        atomic::{AtomicU8, Ordering},
         mpsc::{self, Receiver, SyncSender},
     },
     thread,
@@ -40,9 +41,14 @@ impl Live {
         self.config.enabled && !self.config.paused && self.pair.until > now()
     }
 }
+const IDLE: u8 = 0;
+const SCANNING: u8 = 1;
+const VERIFYING: u8 = 2;
+
 pub enum Event {
     Refresh,
     Watch,
+    Verify,
     Control,
     Stop,
 }
@@ -135,13 +141,18 @@ impl Core {
     }
 
     pub fn run(self: Arc<Self>, id: Identity, rx: Receiver<Event>, source: PathBuf) -> Result<()> {
+        // A second local app-server can also touch the WAL. Keep listening for
+        // sessions and files throughout, and coalesce concurrent database writes
+        // into one follow-up query rather than recursively querying our own reads.
+        let phase = Arc::new(AtomicU8::new(SCANNING));
+        let mut watcher = self.watch(phase.clone())?;
         self.run_refresh();
+        phase.store(IDLE, Ordering::Release);
         if !self.live.lock().unwrap().config.enabled || !source.is_file() {
             return Ok(());
         }
         let network = transport::start(id, self.clone())?;
         ensure!(network.local_addr().port() != 0, "No listening port");
-        let mut watcher = Some(self.watch()?);
         let mut last_scan = Instant::now();
         loop {
             if !self.live.lock().unwrap().config.enabled || !source.is_file() {
@@ -152,20 +163,25 @@ impl Core {
                 Ok(Event::Control) => {
                     network.wake();
                 }
-                Ok(Event::Refresh) | Ok(Event::Watch) => {
-                    // A burst of rollout writes represents one change. Do not monitor our own projections.
+                Ok(first @ (Event::Refresh | Event::Watch | Event::Verify)) => {
+                    let mut verify = matches!(first, Event::Verify);
                     thread::sleep(Duration::from_millis(650));
                     while let Ok(event) = rx.try_recv() {
-                        if matches!(event, Event::Stop) {
-                            break;
+                        match event {
+                            Event::Refresh | Event::Watch => verify = false,
+                            Event::Stop => break,
+                            Event::Verify | Event::Control => (),
                         }
                     }
-                    drop(watcher.take());
+                    phase.store(if verify { VERIFYING } else { SCANNING }, Ordering::Release);
                     self.run_refresh();
                     if !self.live.lock().unwrap().config.enabled || !source.is_file() {
                         break;
                     }
-                    watcher = Some(self.watch()?);
+                    // Register newly mapped roots before releasing the old watcher.
+                    let next = self.watch(phase.clone())?;
+                    drop(std::mem::replace(&mut watcher, next));
+                    phase.store(IDLE, Ordering::Release);
                     last_scan = Instant::now();
                     network.wake();
                 }
@@ -182,7 +198,7 @@ impl Core {
         network.shutdown();
         Ok(())
     }
-    fn watch(&self) -> Result<notify::RecommendedWatcher> {
+    fn watch(&self, phase: Arc<AtomicU8>) -> Result<notify::RecommendedWatcher> {
         let tx = self.tx.clone();
         let home = self.home.clone();
         let mut watcher = notify::recommended_watcher(move |e: notify::Result<notify::Event>| {
@@ -195,13 +211,20 @@ impl Core {
                     return true;
                 }
                 let name = path.file_name().unwrap_or_default().to_string_lossy();
-                name.ends_with(".jsonl")
-                    || name == "sessions"
-                    || name == "archived_sessions"
-                    || (name.starts_with("state_")
-                        && (name.ends_with(".sqlite-wal") || name.ends_with(".sqlite")))
+                name.ends_with(".jsonl") || name == "sessions" || name == "archived_sessions"
             }) {
                 let _ = tx.try_send(Event::Watch);
+            } else if event.paths.iter().any(|path| {
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                name.starts_with("state_")
+                    && (name.ends_with(".sqlite-wal") || name.ends_with(".sqlite"))
+            }) {
+                let event = match phase.load(Ordering::Acquire) {
+                    SCANNING => Event::Verify,
+                    VERIFYING => return,
+                    _ => Event::Watch,
+                };
+                let _ = tx.try_send(event);
             }
         })?;
         watcher.watch(&self.home, RecursiveMode::NonRecursive)?;
