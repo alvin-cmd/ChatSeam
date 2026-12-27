@@ -68,9 +68,19 @@ def action(a, **kwargs):
 enabled = False
 try:
     allow_setup = False
-    rpc("initialize", {"protocolVersion": "2025-11-25", "capabilities": {"elicitation":{"form":{}}}, "clientInfo": {"name": "chatseam-test", "version": "1"}})
+    init = rpc("initialize", {"protocolVersion": "2025-11-25", "capabilities": {"elicitation":{"form":{}}}, "clientInfo": {"name": "chatseam-test", "version": "1"}})
     tools = rpc("tools/list")
-    assert {t["name"] for t in tools["tools"]} == {"chatseam_dashboard", "chatseam_action"}
+    caps = init["capabilities"]["experimental"]
+    read = caps["openai/settings"]["readTool"]
+    update = caps["openai/settings"]["updateTool"]
+    search = caps["openai/mentions"]["searchTool"]
+    assert {t["name"] for t in tools["tools"]} == {"chatseam_dashboard", "chatseam_action",read,update,search}
+    def extension(name, **args):
+        return rpc("tools/call", {"name":name, "arguments":args})["structuredContent"]
+    assert not extension(read)["values"]
+    home_link = extension(search, query="@ChatSeam")["items"][0]
+    assert home_link["uri"] == "chatseam://help/devices"
+    assert "dashboard" in rpc("resources/read", {"uri":home_link["uri"]})["contents"][0]["text"]
     resource = rpc("resources/read", {"uri": "ui://chatseam/dashboard"})
     assert "ui/initialize" in resource["contents"][0]["text"]
     assert action("status")["status"]["enabled"] is False
@@ -82,7 +92,12 @@ try:
     enabled = True
     assert result["status"]["enabled"] and result["device"]["name"] == "QA disposable", result
     assert action("browse", query="synthetic")["conversations"] == []
-    assert action("settings", settings={"attachments": False})["settings"]["attachments"] is False
+    assert extension(read)["values"]["files"] is False
+    assert extension(update, set={"attachments":False})["values"]["attachments"] is False
+    assert action("status")["settings"]["attachments"] is False
+    assert action("settings", settings={"attachments": True})["settings"]["attachments"] is True
+    assert extension(read)["values"]["attachments"] is True
+    assert rpc("tools/call", {"name":update,"arguments":{"set":{"paused":True}}})["isError"]
     assert action("pause", value=True)["status"]["paused"] is True
     assert action("pause", value=False)["status"]["paused"] is False
     assert action("disable")["status"]["enabled"] is False

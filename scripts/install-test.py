@@ -42,6 +42,14 @@ with tempfile.TemporaryDirectory(prefix="chatseam-install-",ignore_cleanup_error
         status=app.call("mcpServer/tool/call",dict(**args,tool="chatseam_dashboard",arguments={}))
         assert status["structuredContent"]["status"]["enabled"] is False
         assert status["structuredContent"]["currentThreadId"]==t
+        prefs=app.call("mcpServer/tool/call",dict(**args,tool="chatseam_settings_read",arguments={}))
+        assert prefs["structuredContent"]["layout"][0]["items"][0]["tool"]=="chatseam_dashboard"
+        mention=app.call("mcpServer/tool/call",dict(**args,tool="chatseam_mentions",arguments={"query":"@ChatSeam"}))
+        ref=mention["structuredContent"]["items"][0]["uri"]
+        assert ref=="chatseam://help/devices"
+        link=app.call("mcpServer/resource/read",dict(**args,uri=ref))["contents"][0]
+        assert link["mimeType"]=="text/plain" and "dashboard" in link["text"]
+        print("PASS native settings schema, mention lookup and resource read through app-server",flush=True)
         ui=app.call("mcpServer/resource/read",dict(**args,uri="ui://chatseam/dashboard"))["contents"][0]
         assert ui["mimeType"]=="text/html;profile=mcp-app" and "ui/initialize" in ui["text"]
         print("PASS native Codex app-server MCP connection, originating thread ID, dashboard call, HTML resource",flush=True)

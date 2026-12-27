@@ -55,7 +55,8 @@ class Computer:
         self.proc=subprocess.Popen([BINARY,"mcp"],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
             text=True,encoding="utf-8",cwd=self.home,env=env)
         self.rpc("initialize",{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"sim","version":"1"}})
-        assert len(self.rpc("tools/list",{})["tools"])==2
+        names = {t["name"] for t in self.rpc("tools/list",{})["tools"]}
+        assert {"chatseam_dashboard","chatseam_action","chatseam_mentions","chatseam_settings_read","chatseam_settings_update"} == names
         assert "ChatSeam" in self.rpc("resources/read",{"uri":"ui://chatseam/dashboard"})["contents"][0]["text"]
     def rpc(self,method,params):
         self.seq+=1

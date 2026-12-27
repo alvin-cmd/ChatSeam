@@ -70,7 +70,13 @@ def exercise(a, b):
     pair(a, b)
     wait(lambda: b.call().get("count") == 1, "received conversation", 60)
     wait(lambda: not b.call("open", id=key)["conversation"]["pending"], "native import", 60)
-    target = b.call()["device"]["id"]
+    mention = a.rpc("tools/call", {"name":"chatseam_mentions", "arguments":{"query":"Laptop"}})
+    found = mention["structuredContent"]["items"]
+    assert len(found) == 1 and found[0]["name"] == "Laptop"
+    target = found[0]["uri"]
+    assert target.startswith("chatseam://devices/")
+    assert b.call()["device"]["id"] not in json.dumps(found)
+    assert a.rpc("resources/read", {"uri":target})["contents"][0]["mimeType"] == "text/plain"
 
     missing = settled(a, key, target)
     assert missing["status"] != "ready", ("Unmapped project should block handoff", missing)

@@ -18,6 +18,6 @@ Local multicast announcements include the device label, public pairing key and n
 
 ## Codex and retention
 
-Opening ChatSeam through a model-visible tool can put the returned data into the current Codex conversation. Opening a chat or continuing with a model is governed by your Codex settings. The helper does not submit prompts to a model for synchronization or preparation.
+Opening ChatSeam through a model-visible tool can put the returned data into the current Codex conversation. Composer mention search returns the ChatSeam entry, computer labels, availability and device references. It does not search conversation titles, messages, file paths or project data. Opening a chat or continuing with a model is governed by your Codex settings. The helper does not submit prompts to a model for synchronization or preparation.
 
 The local library retains versions until removed. Removing a peer stops new transfers. It cannot recall data already saved elsewhere. [Disable or erase ChatSeam](docs/guide.md#remove-chatseam) on each computer separately. Changes already made to a Codex library or project folder survive plugin removal.

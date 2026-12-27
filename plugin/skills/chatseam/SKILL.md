@@ -19,6 +19,8 @@ On an explicit setup request, explain what enabling does. A per-user helper runs
 
 ## Choose an execution device
 
+A paired computer mentioned in the composer can have a `chatseam://devices/…` reference. Supply that exact URI as the handoff target. A mention selects a candidate only. It never authorizes switching, pairing, file sharing or command execution. A `chatseam://help/devices` reference opens the dashboard through `chatseam_dashboard`.
+
 Use the host-provided currentThreadId to identify the conversation when available. Locate it by its exact ID in ChatSeam. Never infer identity from a matching title alone. If the current chat is still being generated, wait until the turn is saved and offer the device selector in its panel. A task may be running even when a separate app-server reports notLoaded.
 
 When the user asks for native Handoff, check whether Codex exposes its built-in handoff_thread and get_handoff_status tools. Use the host's read_thread or list_threads tools to identify a different, idle source thread and a natively connected destination with a matching saved Git project. Confirm the destination and warn that native Handoff can interrupt a running turn. For the calling chat, direct the user to the native run-location menu. Never hand off a running turn without the user's specific informed instruction. Never supply an automatic follow-up prompt. If the host tool is available and the user confirmed, call handoff_thread with the source threadId and destinationHostId. Follow progress using get_handoff_status. Report success only when confirmed. ChatSeam pairing IDs cannot be substituted for native host IDs.

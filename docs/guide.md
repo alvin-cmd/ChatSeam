@@ -15,6 +15,8 @@ For an offline installation, extract the marketplace ZIP and substitute the abso
 
 Use **@ChatSeam** in a local Codex chat. If typing the mention doesn't bring up a picker, use the installed ChatSeam skill. On compatible hosts the plugin has global and conversation panel entrypoints. On hosts that only display tools, request the same actions in chat. The presence of an MCP server alone does not guarantee a graphical panel.
 
+On hosts that render [OpenAI's structured settings and composer mentions](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md), the plugin details page can open setup and display the four synchronization switches after setup. Searching mentions for **ChatSeam** finds the plugin. Searching for a paired computer by its name selects a candidate for the next workspace check. A mention alone never starts a task or changes execution location. Availability depends on your client.
+
 ## Set up the second computer
 
 - Enable ChatSeam on both PCs and choose a recognizable name. The helper starts on permission and wakes when Codex starts the installed MCP server. It can keep working when a chat closes. No Windows service, startup task or administrator rights are needed.

@@ -17,6 +17,12 @@ The marketplace installs a portable plugin. The same Rust executable serves MCP 
 
 The local control channel uses a loopback-only listener with a random 256-bit bearer token stored under Windows DPAPI. The LAN listener accepts a different protocol and cannot receive local management actions. The transport layer is separated from reconciliation so a future implementation could carry the same authenticated frames over another link. There is no relay today.
 
+## Native controls
+
+The MCP server advertises `openai/settings` and `openai/mentions` in the experimental capabilities of its MCP 2025-11-25 initialization response. A supporting host renders switches from the returned settings schema. Partial updates share the panel's preferences and file permission checks. Setup remains an explicit action. Device search uses short, stable resource references. The plugin resolves a reference only against currently paired computers. Mention search never queries saved conversations.
+
+The panel takes typography, colors, radii, focus treatment and shadows from host style variables when supplied. It handles theme changes without reloading. The host chooses whether to render settings, search, sidebar or conversation entrypoints. Its own composer layout stays under host control. See the [extension specification](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md).
+
 ## Collecting changes
 
 The helper listens for filesystem changes to session directories, the local state database and registered file roots. It groups bursts of notifications into a single scan. Watchers remain attached while a scan runs. A database event during capture schedules one follow-up query, limiting repeated notifications from the helper's own app-server. A scan after a quiet interval catches missed events. Database notifications only trigger app-server queries. ChatSeam never writes a Codex database or copies a SQLite file.

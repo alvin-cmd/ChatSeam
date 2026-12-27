@@ -5,7 +5,7 @@
 | Platform | Windows x64. Rust builds use a local Codex CLI on PATH. Other operating systems are outside the tested package. |
 | Marketplace | Portable `plugin.json` and `mcp.json`, with a GitHub catalog under `.agents/plugins`. A private checkout requires authenticated Git access. |
 | CLI tested | `0.180.0-alpha.5.1`. The test uses this installed CLI's own generated schema and app-server. |
-| UI | MCP Apps HTML panel with global and thread entrypoints. A compatible client decides which surfaces to display. The installed skill also supports tool-driven chat interactions. Direct placement beside the model picker is unavailable in the documented plugin APIs. |
+| UI | MCP Apps HTML panel with global and thread entrypoints, structured plugin preferences and device mentions. A compatible client decides which surfaces to display. The installed skill also supports tool-driven chat interactions. Direct placement beside the model picker is unavailable in the documented plugin APIs. |
 | New native conversation | Gated to verified paginated sessions and the exact installed version. A separate local thread may be necessary when the working directory differs. |
 | Existing conversation | New turns stay versioned in the offline library. Replacing an existing rollout while Codex is running is unsafe. Choose Continue to make a local copy. |
 | Older saved formats | Readable legacy user and assistant events can be recovered as reconstructed turns on the tested host. A host supporting only item injection may get model context with no prior visible turns. Some CLI versions lack required project, section or thread methods. |

@@ -5,7 +5,7 @@ The local Windows x64 test environment used Codex CLI `0.180.0-alpha.5.1`, Rust 
 Two local builds with recompilation produced the same SHA-256 digest for the bundled x64 executable. Use the same compiler, target, linker and locked inputs to compare it. CI also builds with the runner's default Windows toolchain, so its independent package can have different bytes.
 
 ```text
-d645812b2cab0e4ad5bbbe5c259d3480548f6dfa9624e7e739b0b9e8fb12dedf  plugin/bin/chatseam.exe
+ad89b342e9f8b3752dfd74c580a831e10d84c6c709fa4f6cb51b1e0426e49ec4  plugin/bin/chatseam.exe
 ```
 
 ## Reproduce the checks
@@ -40,7 +40,7 @@ python scripts/package.py
 | --- | --- |
 | Rust tests | Invalid paths, hard links, credential examples, ignored files, local edits, version vectors, conflicts, damaged blocks, unsupported schema, rollback, private address ranges, Noise pairing, reconnect and revocation. A 2,048-message test excludes the unfinished final turn. |
 | Native probe | Source and destination app-servers, sanitized import, duplicate refusal, title, resumed next turn, model request containing earlier context, recovery copy and reconstructed legacy turns. The context-only driver is marked ignored in normal Rust test runs and invoked separately by the probe. |
-| MCP smoke | Stdio initialize, tool/resource inventory, dashboard, consent flow, settings, pause/resume and disabling. |
+| MCP smoke | Stdio initialize, tool/resource inventory, dashboard, declined and accepted consent, structured settings round trip, rejected unknown settings, mention lookup, pause/resume and disabling. The app-server test also reads the settings layout, mention and resource. The switch test uses a paired device mention as its target. |
 | Two helpers | Real Noise sessions on loopback, matching code, bad code rejection, both approvals, confirmation after persistence, native projection and offline browsing. Two-sided file opt-in, ignore rules, offline conflicts and reverse updates. |
 | Offline changes | Actual concurrent saved Codex turns, distinct equal-title chats, pins, archive state, fork IDs and forced termination and restart of a disposable helper with trust preserved. |
 | Organization and deletion | Reordered native projects, checked marker metadata, renamed a custom section and verified color and membership. A laptop-only project reached the desktop. A matching sibling folder was linked automatically. Changing the local folder left the other PC's association intact. After deleting a synthetic source chat through Codex, the destination and recovery copy retained its messages. |
