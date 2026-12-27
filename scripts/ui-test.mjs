@@ -72,7 +72,8 @@ function action({action:a,...v}){
  }
  case "open_prepared":assert.equal(v.id,"new-thread");return {...state,message:"Opening Codex."};
  case "continue":return {...state,threadId:"new-thread",message:"Open the new conversation in Codex."};
- case "versions":return {...state,versions:Array.from({length:32},(_,i)=>({id:i.toString(16).padStart(64,"a"),createdAt:1798309200-i*3600}))};
+ case "versions":return {...state,versions:Array.from({length:32},(_,i)=>({id:i.toString(16).padStart(64,"a"),createdAt:1798309200-i*3600,size:4108-i*80})),
+  comparison:v.version==="compare"?{revision:"reviewed-1",alternatives:1,note:"First difference at message 3",local:{time:1798395600,size:4108,excerpt:"Move the launch to Thursday."},remote:{time:1798395200,size:4160,excerpt:"Keep the Friday launch date."}}:undefined};
  }
  return {...structuredClone(state),message:a==="sync"?"Synchronization requested.":undefined};
 }
@@ -192,10 +193,12 @@ try{
  await page.reload();
  await frame.getByRole("button",{name:"Review"}).click();
  await frame.getByRole("heading",{name:"Review conflict"}).waitFor();
+ await frame.getByText("Move the launch to Thursday.").waitFor();
+ await frame.getByText("Keep the Friday launch date.").waitFor();
  await shot("conflict-review");
  await frame.getByRole("button",{name:"Keep local"}).click();
  await frame.getByRole("dialog").waitFor({state:"hidden"});
- assert(calls.some(x=>x.a==="resolve"&&x.v.choice==="local"));
+ assert(calls.some(x=>x.a==="resolve"&&x.v.choice==="local"&&x.v.version==="reviewed-1"));
  state.status.enabled=false;
  await page.reload();
  await frame.getByRole("button",{name:"Enable ChatSeam"}).click();

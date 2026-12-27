@@ -148,7 +148,15 @@ def exercise(a,b):
     a.call("pause",value=False)
     conflicts=wait(lambda:[x for x in a.call()["conflicts"] if x["kind"]=="File"],"file conflict",45)
     assert (a.folder/"notes.md").read_text()=="left edit" and (b.folder/"notes.md").read_text()=="right edit"
-    a.call("resolve",id=conflicts[0]["id"],choice="remote")
+    conflict_id=conflicts[0]["id"]
+    review=a.call("versions",id=conflict_id,version="compare")["comparison"]
+    assert review["local"]["excerpt"]=="left edit" and review["remote"]["excerpt"]=="right edit"
+    try:
+        a.call("resolve",id=conflict_id,choice="remote",version="stale")
+        raise RuntimeError("Stale conflict review accepted")
+    except AssertionError as error:
+        assert "Review the conflict again" in str(error)
+    a.call("resolve",id=conflict_id,choice="remote",version=review["revision"])
     wait(lambda:(a.folder/"notes.md").read_text()=="right edit","resolution")
     print("PASS conflicting offline edits, recovery and reconnection",flush=True)
     a.call("pause",value=True)

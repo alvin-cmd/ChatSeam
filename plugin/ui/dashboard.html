@@ -230,10 +230,22 @@ function projectDialog(id){
  if(!p)return;
  showDialog("project","Configure "+(p.name||"project"),'<p class="muted">Choose this computer’s local folder. File synchronization requires explicit opt-in.</p><div class="field"><label for="projectPath">Local folder</label><input id="projectPath" value="'+esc(p.path||"")+'" placeholder="C:\\Projects\\Example" autocomplete="off" spellcheck="false"></div><label class="inline"><input type="checkbox" id="projectFiles" '+(p.files?"checked":"")+'> Synchronize files for this project</label><p class="smalltext">Conflicting local files will be preserved for review.</p>',btn("Cancel","close","","")+btn("Save","save-project",attr("id",id),"primary"));
 }
-function conflictDialog(id){
+function bytes(size){
+ if(!Number.isFinite(size))return "";
+ if(size<1024)return size+" B";
+ return size<1048576?(size/1024).toFixed(1)+" KiB":(size/1048576).toFixed(1)+" MiB";
+}
+function conflictDialog(id,comparison){
  const c=(state.conflicts||[]).find(x=>x.id===id);
- if(!c)return;
- showDialog("conflict","Review conflict",'<p class="muted">'+esc(c.title||id)+' has changes on more than one computer. Choose the version to keep. Previous versions remain available for recovery.</p>',btn("Cancel","close","","")+btn("Keep local","resolve",attr("id",id)+' data-choice="local"',"")+btn("Use remote","resolve",attr("id",id)+' data-choice="remote"',"primary"));
+ if(!c||!comparison?.revision){message("This conflict changed. Refresh and review it again.",true);return;}
+ const row=(name,v)=>'<div class="review-row"><b>'+name+'</b><p class="smalltext">'+esc(time(v.time))+' · '+esc(bytes(v.size))+'</p>'+(v.excerpt!==undefined?'<p style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:5px">'+esc(v.excerpt||"Blank line")+'</p>':"")+'</div>';
+ const attrs=attr("id",id)+" "+attr("version",comparison.revision);
+ showDialog("conflict","Review conflict",'<p class="muted">'+esc(c.title||id)+'</p>'+
+   (comparison.note?'<p class="smalltext">'+esc(comparison.note)+'</p>':"")+
+   '<div class="review-details">'+row("Local",comparison.local)+row("Remote",comparison.remote)+'</div>'+
+   '<p class="smalltext">'+(comparison.alternatives>1?"Other incoming versions will be saved in recovery history. ":"")+'Choose the version to keep. Both versions remain in recovery history.</p>',
+   btn("Cancel","close","","")+btn("Keep local","resolve",attrs+' data-choice="local"',"")+btn("Use remote","resolve",attrs+' data-choice="remote"',""));
+
 }
 
 
@@ -356,7 +368,7 @@ function startHandoff(id){
  handoffSession=session;waitingHandoff(session);checkHandoff(session);
 }
 function versionsDialog(id,versions){
- const rows=versions.map(v=>'<div class="row"><div class="grow"><h3>'+esc(v.id?.slice(0,12)||"Version")+'</h3><div class="smalltext">'+esc(time(v.createdAt))+'</div></div>'+btn("Restore","restore",attr("id",id)+' '+attr("version",v.id),"small")+'</div>').join("");
+ const rows=versions.map(v=>'<div class="row"><div class="grow"><h3>'+esc(time(v.createdAt))+'</h3><div class="smalltext" title="'+esc(v.id)+'">'+esc([bytes(v.size),v.id?.slice(-8)].filter(Boolean).join(" · "))+'</div></div>'+btn("Restore","restore",attr("id",id)+' '+attr("version",v.id),"small")+'</div>').join("");
  showDialog("versions","Conversation versions",'<div class="panel version-list" style="margin-top:13px">'+(rows||empty("No saved versions","Previous versions appear after changes."))+'</div>',btn("Close","close","",""));
 }
 function mergeState(x){
@@ -436,9 +448,9 @@ async function handle(b){
   const y=await run("settings",{settings:{files:true}},{message:true});
   if(y){pendingProject=null;closeDialog();}return;
  }
- if(a==="conflict-dialog"){conflictDialog(id);return;}
+ if(a==="conflict-dialog"){const x=await run("versions",{id,version:"compare"});if(x)conflictDialog(id,x.comparison);return;}
  if(a==="resolve"){
-  const x=await run("resolve",{id,choice:b.dataset.choice},{message:true});if(x)closeDialog();return;
+  const x=await run("resolve",{id,choice:b.dataset.choice,version:b.dataset.version},{message:true});if(x)closeDialog();return;
  }
  if(a==="open"){
   const x=await run("open",{id});if(x?.conversation){selectedTarget="local";openDialog(x.conversation);}return;

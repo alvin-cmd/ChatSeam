@@ -87,7 +87,9 @@ def exercise(a, b):
     assert "LEFT-103" in json.dumps(left) and "RIGHT-204" in json.dumps(right)
     assert len(left["turns"]) == 2 and len(right["turns"]) == 2
     assert a.call("versions", id=key1)["versions"]
-    a.call("resolve", id=conflicts[0]["id"], choice="remote")
+    compare = a.call("versions", id=key1, version="compare")["comparison"]
+    assert "LEFT-103" in compare["local"]["excerpt"] and "RIGHT-204" in compare["remote"]["excerpt"]
+    a.call("resolve", id=conflicts[0]["id"], choice="remote", version=compare["revision"])
     wait(lambda: not [x for x in a.call()["conflicts"] if x["id"] == key1],
          "resolved conversation conflict", 60)
     print("PASS simultaneous native edits preserved, conflict and recovery versions", flush=True)

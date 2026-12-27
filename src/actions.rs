@@ -54,6 +54,90 @@ fn name_for(v: &Vault, i: &Index, k: &str) -> String {
         .unwrap_or_default()
 }
 
+// Only an explicit review requests excerpts. Regular status and version
+// listings never include message or project-file content.
+fn review_token(record: &Record) -> Result<String> {
+    Ok(hash(serde_json::to_vec(&(
+        &record.head,
+        &record.conflicts,
+    ))?))
+}
+fn compare(v: &Vault, key: &str, record: &Record) -> Result<Value> {
+    let a = &record.head;
+    let b = record
+        .conflicts
+        .first()
+        .context("This conflict has already been resolved")?;
+    let mut result = json!({"revision":review_token(record)?, "alternatives":record.conflicts.len(),
+        "local":{"time":a.time,"size":a.blob.len},"remote":{"time":b.time,"size":b.blob.len}});
+    if a.blob.len.max(b.blob.len) > 8 * 1024 * 1024 {
+        result["note"] = json!("Preview unavailable for versions larger than 8 MiB.");
+        return Ok(result);
+    }
+    let short = |text: &str| {
+        let snippet: String = text.chars().take(200).collect();
+        let more = snippet.len() < text.len();
+        let mut clean = crate::native::redact(&snippet);
+        if more {
+            clean.push('…')
+        }
+        clean
+    };
+    if key.starts_with("f:") {
+        let left = String::from_utf8(v.read(&a.blob)?)?;
+        let right = String::from_utf8(v.read(&b.blob)?)?;
+        let mut lines_a = left.split('\n');
+        let mut lines_b = right.split('\n');
+        for n in 1.. {
+            let pair = (lines_a.next(), lines_b.next());
+            if pair == (None, None) {
+                break;
+            }
+            if pair.0 != pair.1 {
+                result["note"] = json!(format!("First difference on line {n}"));
+                result["local"]["excerpt"] =
+                    json!(pair.0.map(short).unwrap_or_else(|| "End of file".into()));
+                result["remote"]["excerpt"] =
+                    json!(pair.1.map(short).unwrap_or_else(|| "End of file".into()));
+                break;
+            }
+        }
+    } else if key.starts_with("t:") {
+        let left = v.json(&a.blob)?;
+        let right = v.json(&b.blob)?;
+        let messages_a = left["data"]["messages"]
+            .as_array()
+            .context("Unreadable local messages")?;
+        let messages_b = right["data"]["messages"]
+            .as_array()
+            .context("Unreadable incoming messages")?;
+        let n = messages_a
+            .iter()
+            .zip(messages_b)
+            .take_while(|(l, r)| l == r)
+            .count();
+        let excerpt = |items: &[Value]| {
+            items
+                .get(n)
+                .and_then(|x| x["text"].as_str())
+                .map(short)
+                .unwrap_or_else(|| "End of conversation".into())
+        };
+        if n < messages_a.len().max(messages_b.len()) {
+            result["note"] = json!(format!("First difference at message {}", n + 1));
+            result["local"]["excerpt"] = json!(excerpt(messages_a));
+            result["remote"]["excerpt"] = json!(excerpt(messages_b));
+        } else {
+            result["note"] = json!("The saved text matches. Conversation details differ.");
+            for (side, item) in [("local", &left), ("remote", &right)] {
+                result[side]["excerpt"] = json!(short(
+                    item["title"].as_str().unwrap_or("Untitled conversation")
+                ));
+            }
+        }
+    }
+    Ok(result)
+}
 impl Core {
     fn describe(&self) -> Value {
         let l = self.live.lock().unwrap();
@@ -316,11 +400,14 @@ impl Core {
                 let mut i = self.index.lock().unwrap();
                 let r = i.records.get(id).context("Item is no longer available")?;
                 if a == "versions" {
+                    if x["version"] == "compare" {
+                        extras["comparison"] = compare(&self.v, id, r)?;
+                    }
                     extras["versions"] = json!(
                         r.conflicts
                             .iter()
                             .chain(r.history.iter().rev())
-                            .map(|v| json!({"id":v.blob.hash,"createdAt":v.time}))
+                            .map(|v| json!({"id":v.blob.hash,"createdAt":v.time,"size":v.blob.len}))
                             .collect::<Vec<_>>()
                     );
                 } else if a == "open" {
@@ -363,16 +450,28 @@ impl Core {
                 );
                 let mut i = self.index.lock().unwrap();
                 let mut next = i.clone();
-                next.records
-                    .get_mut(id)
-                    .context("Item is unavailable")?
-                    .resolve(&self.id, choice)?;
+                let record = next.records.get_mut(id).context("Item is unavailable")?;
+                if a == "resolve" {
+                    ensure!(
+                        !record.conflicts.is_empty(),
+                        "This conflict has already been resolved."
+                    );
+                    if let Some(reviewed) = x["version"].as_str() {
+                        ensure!(
+                            review_token(record)? == reviewed,
+                            "A new change arrived. Review the conflict again before choosing."
+                        );
+                    }
+                }
+                record.resolve(&self.id, choice)?;
                 self.v.cache_summary(&mut next, id)?;
                 self.v.save(&next)?;
                 *i = next;
-                extras["message"] = json!(
-                    "Version saved. Use Continue to open a new copy of an existing conversation."
-                );
+                extras["message"] = if id.starts_with("t:") {
+                    json!("Version saved. Use Continue to open the saved conversation.")
+                } else {
+                    json!("Version saved. Other versions remain in recovery history.")
+                };
                 let _ = self.tx.try_send(Event::Refresh);
             }
             _ => {

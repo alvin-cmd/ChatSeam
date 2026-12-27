@@ -50,7 +50,7 @@ Confirm the original task has finished or stopped and choose **Prepare copy**. P
 
 ## Recover a version
 
-Choose **Versions** on a saved conversation, select a previous version and confirm restoration. For simultaneous edits choose the local or incoming version in **Review conflict**. Both versions remain in local storage. Use **Continue** to open a restored version as a new native chat. When a matching imported thread is already open, ChatSeam leaves that window alone. A hidden or archived conversation can still be found in the offline library.
+Choose **Versions** on a saved conversation, select a previous version and confirm restoration. For simultaneous edits open **Review conflict**. Check the timestamps and sizes, then compare the first differing message or file line when available. Previews are limited to 200 characters and versions up to 8 MiB. Choose the local or incoming version. If the underlying conflict changes, reopen the review. Both versions remain in local storage. Use **Continue** to open a restored version as a new native chat. When a matching imported thread is already open, ChatSeam leaves that window alone. A hidden or archived conversation can still be found in the offline library.
 
 A damaged ChatSeam index stops the helper. Preserve the data folder before attempting repair. The current index is `index.json`, with a one-line digest followed by JSON. Its previous verified copy is `index.prev`. Use the recovery command described in [architecture](architecture.md#recovery) only after stopping the helper.
 
