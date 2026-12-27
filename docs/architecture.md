@@ -58,4 +58,3 @@ The command acquires the profile lock, checks the backup schema, verifies refere
 - [OpenAI MCP Extensions](https://developers.openai.com/plugins/build/extensions) documents the global and thread side-panel entrypoints. [Codex deep links](https://learn.chatgpt.com/docs/reference/commands) describe local threads. They do not let an external plugin inject arbitrary native composer controls.
 - [Codex Handoff](https://learn.chatgpt.com/docs/remote-connections) requires a connected destination and matching saved Git project. Neither the remote-control client API nor adding an execution environment to a running turn is a supported general-purpose sync transport.
 - [BTWN](https://github.com/iaMO3/BTWN/tree/688e9fc72d835640446e19c64c6a3693a65269ec) provided a useful comparison for offline and folder matching behavior. ChatSeam uses a separate version library and app-server operations to avoid replacing live Codex state.
-

@@ -13,11 +13,16 @@ $base = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'ChatSeam'))
 $data = [IO.Path]::GetFullPath((Join-Path $base $id))
 & $plugin disable
 if ($LASTEXITCODE) {throw 'Could not stop the helper. No data removed.'}
-$installed = codex plugin list --json | ConvertFrom-Json
-if ($LASTEXITCODE) {throw 'Could not inspect the installed plugins'}
-if ($installed.installed.pluginId -contains 'chatseam@chatseam') {
-    codex plugin remove chatseam@chatseam
-    if ($LASTEXITCODE) {throw 'Codex plugin removal failed'}
+# Codex and Windows may briefly retain the package while the helper exits.
+# Only remove via Codex. Never force-delete a cache entry or kill the desktop.
+for ($attempt = 0; $attempt -lt 5; $attempt++) {
+    $installed = codex plugin list --json | ConvertFrom-Json
+    if ($LASTEXITCODE) {throw 'Could not inspect the installed plugins'}
+    if ($installed.installed.pluginId -notcontains 'chatseam@chatseam') {break}
+    $result = codex plugin remove chatseam@chatseam 2>&1
+    if (!$LASTEXITCODE) {Write-Output $result; break}
+    if ($attempt -eq 4) {throw "Codex could not remove ChatSeam. Close active ChatSeam panels and try again. $result"}
+    Start-Sleep -Milliseconds (300 * ($attempt + 1))
 }
 $marketplaces = codex plugin marketplace list --json | ConvertFrom-Json
 if ($LASTEXITCODE) {throw 'Could not inspect marketplace sources'}
@@ -38,4 +43,3 @@ if ($EraseData -and (Test-Path -LiteralPath $data -PathType Container)) {
     Remove-Item -LiteralPath $data -Recurse -Force
     Write-Output 'ChatSeam device identity, local copies and recovery history erased.'
 } else { Write-Output 'ChatSeam removed. Local recovery history was kept.' }
-

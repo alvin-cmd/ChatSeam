@@ -151,10 +151,7 @@ fn main() -> Result<()> {
         }
         Some("wake") => service::wake(),
         Some("restore-index") => config::paths()?.0.rollback(),
-        Some("disable") => {
-            service::request(&json!({"action":"disable"}))?;
-            Ok(())
-        }
+        Some("disable") => service::disable_and_wait(),
         Some("--version") => {
             println!("ChatSeam {}", env!("CARGO_PKG_VERSION"));
             Ok(())

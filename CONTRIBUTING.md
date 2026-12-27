@@ -13,4 +13,3 @@ Use synthetic conversations, disposable Codex profiles and local mock models for
 Keep all user actions in Codex. Read host style variables, respect reduced motion and keyboard navigation, and test the narrow conversation panel. Treat incoming text as data. Build and validate data structures on both ends. Preserve local-only projects and chat versions. Avoid arbitrary remote commands and automatic deletion.
 
 The repository stays private until the owner authorizes release. No CI workflow should publish a release or submit a plugin automatically.
-

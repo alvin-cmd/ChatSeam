@@ -84,7 +84,21 @@ fn launch(v: &Vault, home: &Path) -> Result<TcpStream> {
         .stderr(Stdio::null());
     #[cfg(windows)]
     {
+        use std::os::windows::io::AsRawHandle;
         use std::os::windows::process::CommandExt;
+        use windows_sys::Win32::Foundation::{HANDLE_FLAG_INHERIT, SetHandleInformation};
+        // The helper outlives the stdio server. Do not retain the caller's MCP
+        // pipe handles when creating it, even if its parent marked them inheritable.
+        for handle in [
+            std::io::stdin().as_raw_handle(),
+            std::io::stdout().as_raw_handle(),
+            std::io::stderr().as_raw_handle(),
+        ] {
+            // SAFETY: handles are borrowed from the current process and never closed here.
+            unsafe {
+                SetHandleInformation(handle, HANDLE_FLAG_INHERIT, 0);
+            }
+        }
         cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
     }
     let mut child = cmd.spawn()?;
@@ -184,6 +198,25 @@ pub fn daemon(source: PathBuf) -> Result<()> {
         return Err(e);
     }
     Ok(())
+}
+/// CLI uninstallation must let an in-flight app-server scan release the
+/// plugin cache before Codex can detach it on Windows.
+pub fn disable_and_wait() -> Result<()> {
+    request(&json!({"action":"disable"}))?;
+    let (v, _) = paths()?;
+    let path = v.0.join("active.lock");
+    if !path.try_exists()? {
+        return Ok(());
+    }
+    let file = fs::OpenOptions::new().write(true).open(path)?;
+    for _ in 0..300 {
+        match file.try_lock() {
+            Ok(()) => return Ok(()),
+            Err(fs::TryLockError::WouldBlock) => thread::sleep(Duration::from_millis(100)),
+            Err(fs::TryLockError::Error(e)) => return Err(e.into()),
+        }
+    }
+    bail!("Shutdown is still in progress. Try removal again once the current scan ends.")
 }
 pub fn wake() -> Result<()> {
     if std::env::var_os("CHATSEAM_CHILD").is_none() {

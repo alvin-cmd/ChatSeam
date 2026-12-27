@@ -136,6 +136,9 @@ impl Core {
 
     pub fn run(self: Arc<Self>, id: Identity, rx: Receiver<Event>, source: PathBuf) -> Result<()> {
         self.run_refresh();
+        if !self.live.lock().unwrap().config.enabled || !source.is_file() {
+            return Ok(());
+        }
         let network = transport::start(id, self.clone())?;
         ensure!(network.local_addr().port() != 0, "No listening port");
         let mut watcher = Some(self.watch()?);
@@ -159,6 +162,9 @@ impl Core {
                     }
                     drop(watcher.take());
                     self.run_refresh();
+                    if !self.live.lock().unwrap().config.enabled || !source.is_file() {
+                        break;
+                    }
                     watcher = Some(self.watch()?);
                     last_scan = Instant::now();
                     network.wake();

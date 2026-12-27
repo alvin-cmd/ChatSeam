@@ -516,7 +516,9 @@ fn discover(shared: &Arc<Shared>, cfg: &NetworkConfig) -> Result<(ServiceDaemon,
                         .get_addresses()
                         .iter()
                         .map(|ip| ip.to_ip_addr())
-                        .find(|ip| private_ip(*ip))
+                        // The sync listener binds IPv4. A dual-stack mDNS reply can
+                        // otherwise select an unreachable scoped IPv6 address.
+                        .find(|ip| ip.is_ipv4() && !ip.is_loopback() && private_ip(*ip))
                     else {
                         continue;
                     };

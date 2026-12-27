@@ -170,7 +170,7 @@ impl Library<'_> {
         self.publish(&key, &group, fingerprint)?;
         Ok(gid)
     }
-    fn capture_thread(&mut self, t: &Value, archived: bool) -> Result<()> {
+    fn capture_thread(&mut self, t: &Value, archived: bool, groups_ok: bool) -> Result<()> {
         let id = t["id"].as_str().context("Missing thread ID")?;
         Uuid::parse_str(id)?;
         if t["ephemeral"] == true
@@ -194,7 +194,19 @@ impl Library<'_> {
         } else {
             label(&t["preview"])
         };
-        let meta = json!({"title":title,"project":project,"section":section,"archived":archived});
+        let mut meta =
+            json!({"title":title,"project":project,"section":section,"archived":archived});
+        if (!groups_ok || !self.settings.projects)
+            && let Some(r) = self.index.records.get(&key)
+        {
+            let previous = match self.index.maps.get(&key).and_then(|m| m.summary.as_ref()) {
+                Some(summary) if summary["hash"] == r.head.blob.hash => summary.clone(),
+                _ => self.v.json(&r.head.blob)?,
+            };
+            for field in ["project", "section"] {
+                meta[field] = previous[field].clone();
+            }
+        }
         let stat = fs::metadata(t["path"].as_str().context("Unavailable thread")?)?;
         let stamp = format!(
             "{}:{:?}:{}:{}",
@@ -246,31 +258,39 @@ impl Library<'_> {
         }
         Ok(())
     }
-    fn capture(&mut self, s: &mut Server, issues: &mut usize) -> Result<()> {
-        if self.settings.projects {
-            let projects = list(s, "project/list", json!({}))?;
-            let mut ids = Vec::new();
-            for p in projects {
-                ids.push(self.capture_group("p:", &p)?)
+    fn capture_groups(&mut self, s: &mut Server) -> Result<()> {
+        let projects = list(s, "project/list", json!({}))?;
+        let sections = list(s, "threadSection/list", json!({}))?;
+        let mut ids = Vec::new();
+        for p in projects {
+            ids.push(self.capture_group("p:", &p)?)
+        }
+        self.order("o:projects", ids)?;
+        for section in sections {
+            let key = self.capture_group("s:", &section)?;
+            if self.settings.conversations {
+                let entries = list(
+                    s,
+                    "thread/list",
+                    json!({"sectionId":section["id"],"sortKey":"section_position","sortDirection":"asc","modelProviders":[]}),
+                )?;
+                self.order(
+                    &format!("o:{key}"),
+                    entries
+                        .iter()
+                        .filter_map(|t| t["id"].as_str().map(str::to_owned))
+                        .collect(),
+                )?;
             }
-            self.order("o:projects", ids)?;
-            for section in list(s, "threadSection/list", json!({}))? {
-                let key = self.capture_group("s:", &section)?;
-                if self.settings.conversations {
-                    let entries = list(
-                        s,
-                        "thread/list",
-                        json!({"sectionId":section["id"],"sortKey":"section_position","sortDirection":"asc","modelProviders":[]}),
-                    )?;
-                    self.order(
-                        &format!("o:{key}"),
-                        entries
-                            .iter()
-                            .filter_map(|t| t["id"].as_str().map(str::to_owned))
-                            .collect(),
-                    )?;
-                }
-            }
+        }
+        Ok(())
+    }
+    fn capture(&mut self, s: &mut Server, issues: &mut usize) -> Result<bool> {
+        // Older app-servers may expose threads without the two organization APIs.
+        // Keep the text library usable, but withhold projections on an incomplete scan.
+        let groups_ok = !self.settings.projects || self.capture_groups(s).is_ok();
+        if !groups_ok {
+            *issues += 1;
         }
         if self.settings.conversations {
             for archived in [false, true] {
@@ -280,13 +300,13 @@ impl Library<'_> {
                     json!({"archived":archived,"modelProviders":[],"sourceKinds":["cli","vscode","appServer","exec"],"currentAccountOnly":true}),
                 )?;
                 for t in threads {
-                    if let Err(_e) = self.capture_thread(&t, archived) {
+                    if let Err(_e) = self.capture_thread(&t, archived, groups_ok) {
                         *issues += 1
                     }
                 }
             }
         }
-        Ok(())
+        Ok(groups_ok)
     }
     fn group(&mut self, s: &mut Server, k: &str, v: &Value) -> Result<()> {
         let project = k.starts_with("p:");
@@ -476,8 +496,7 @@ impl Library<'_> {
         let mut issues = 0;
         let mut server = if self.settings.projects || self.settings.conversations {
             let mut s = Server::start(self.home)?;
-            self.capture(&mut s, &mut issues)?;
-            Some(s)
+            self.capture(&mut s, &mut issues)?.then_some(s)
         } else {
             None
         };

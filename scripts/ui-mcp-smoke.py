@@ -48,6 +48,14 @@ def rpc(method, params=None):
     p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": n, "method": method, "params": params or {}}) + "\n")
     p.stdin.flush()
     reply = q.get(timeout=90)
+    if reply.get("method") == "elicitation/create":
+        assert method == "tools/call" and params["arguments"]["action"] == "enable"
+        assert not reply["params"]["requestedSchema"]["properties"]["confirm"]["default"]
+        decision = "accept" if allow_setup else "decline"
+        p.stdin.write(json.dumps({"jsonrpc":"2.0","id":reply["id"],
+            "result":{"action":decision,"content":{"confirm":allow_setup}}}) + "\n")
+        p.stdin.flush()
+        reply = q.get(timeout=90)
     assert reply.get("id") == n, reply
     assert "error" not in reply, reply
     return reply["result"]
@@ -59,12 +67,17 @@ def action(a, **kwargs):
 
 enabled = False
 try:
-    rpc("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "chatseam-test", "version": "1"}})
+    allow_setup = False
+    rpc("initialize", {"protocolVersion": "2025-11-25", "capabilities": {"elicitation":{"form":{}}}, "clientInfo": {"name": "chatseam-test", "version": "1"}})
     tools = rpc("tools/list")
     assert {t["name"] for t in tools["tools"]} == {"chatseam_dashboard", "chatseam_action"}
     resource = rpc("resources/read", {"uri": "ui://chatseam/dashboard"})
     assert "ui/initialize" in resource["contents"][0]["text"]
     assert action("status")["status"]["enabled"] is False
+    cancelled = rpc("tools/call", {"name":"chatseam_action", "arguments":{"action":"enable","name":"QA disposable"}})
+    assert cancelled["isError"] and not (base / "data").exists()
+    assert action("status")["status"]["enabled"] is False
+    allow_setup = True
     result = action("enable", name="QA disposable")
     enabled = True
     assert result["status"]["enabled"] and result["device"]["name"] == "QA disposable", result

@@ -80,6 +80,34 @@ mod independent {
     }
 
     #[test]
+    fn future_index_is_preserved_and_refused() {
+        let tmp = tempfile::tempdir().unwrap();
+        let v = Vault(tmp.path().into());
+        let index = Index {
+            schema: SCHEMA + 1,
+            ..Index::default()
+        };
+        let path = tmp.path().join("index.json");
+        let body = serde_json::to_string(&index).unwrap();
+        let bytes = format!("{}\n{}", hash(&body), body);
+        std::fs::write(&path, &bytes).unwrap();
+        assert!(v.load().is_err());
+        assert!(v.save(&Index::default()).is_err());
+        assert_eq!(std::fs::read_to_string(path).unwrap(), bytes);
+    }
+
+    #[test]
+    fn hard_links_cannot_publish_outside_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("project");
+        std::fs::create_dir(&root).unwrap();
+        let protected = tmp.path().join("outside");
+        std::fs::write(&protected, "unrelated document").unwrap();
+        std::fs::hard_link(&protected, root.join("copy.txt")).unwrap();
+        assert!(files::destination(&root, "copy.txt", &[]).is_err());
+    }
+
+    #[test]
     fn malformed_blocks_never_validate() {
         let tmp = tempfile::tempdir().unwrap();
         let v = Vault(tmp.path().into());

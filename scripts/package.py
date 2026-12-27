@@ -69,10 +69,13 @@ if __name__ == "__main__":
     archive(plugin, entries)
     release = [("plugin/"+k,v) for k,v in entries]
     for name in [".agents/plugins/marketplace.json","README.md","LICENSE","PRIVACY.md","SECURITY.md",
-                 "THIRD_PARTY_NOTICES.md","docs/guide.md","docs/compatibility.md","scripts/uninstall.ps1"]:
+                 "THIRD_PARTY_NOTICES.md","CONTRIBUTING.md","Cargo.lock","scripts/uninstall.ps1"]:
         release.append((name, ROOT / name))
+    for asset in (ROOT / "docs").rglob("*"):
+        if asset.is_file() and asset.suffix in {".md", ".png", ".svg", ".gif"}:
+            release.append((asset.relative_to(ROOT).as_posix(), asset))
     archive(marketplace, release)
+    (DIST/exe.name).write_bytes(exe.read_bytes())
     sums = "".join(f"{sha(p)}  {p.name}\n" for p in [plugin, marketplace, exe])
     (DIST/"SHA256SUMS.txt").write_text(sums,encoding="ascii",newline="\n")
     print(sums)
-

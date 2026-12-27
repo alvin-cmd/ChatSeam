@@ -57,4 +57,3 @@ with tempfile.TemporaryDirectory(prefix="chatseam-install-",ignore_cleanup_error
     assert not any(x["pluginId"]=="chatseam@chatseam" for x in cli("list")["installed"])
     assert not (d/"plugin-cache").exists()
     print("PASS clean removal without background onboarding",flush=True)
-

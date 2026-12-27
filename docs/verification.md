@@ -2,6 +2,12 @@
 
 The local Windows x64 test environment used Codex CLI `0.180.0-alpha.5.1`, Rust `1.101.0` with MinGW, Python 3.14 and Edge through Playwright. The two computers in the integration checks are separate processes, data directories, ports, identity keys, Git repositories and Codex profiles **on one machine**.
 
+Two local builds with recompilation produced the same SHA-256 digest for the bundled x64 executable. Use the same compiler, target, linker and locked inputs to compare it. CI also builds with the runner's default Windows toolchain, so its independent package can have different bytes.
+
+```text
+659117a22496818e7964ee51608974a37b0517c47e47c23565da2ca834723a09  plugin/bin/chatseam.exe
+```
+
 ## Reproduce the checks
 
 Run these in PowerShell from the checkout. Install the tested CLI for native probes. The mock Responses endpoint binds only to loopback. The scripts use synthetic prompts, remove inherited provider variables, and create separate Codex homes. No account login is needed for the mock model. The optional GitHub check requires private repository access.
@@ -18,23 +24,32 @@ python scripts/ui-mcp-smoke.py plugin/bin/chatseam.exe
 python scripts/simulate.py plugin/bin/chatseam.exe
 python scripts/qa_offline.py plugin/bin/chatseam.exe
 python scripts/qa_switch.py plugin/bin/chatseam.exe
+python -m pip install psutil==7.2.2
+python scripts/qa_transfer.py plugin/bin/chatseam.exe
+python scripts/qa_uninstall.py
 python scripts/install-test.py
 python scripts/install-test.py --github
 npm ci --ignore-scripts
 npm test
+node scripts/panel-test.mjs
 python scripts/package.py
 ```
 
 | Check | Evidence |
 | --- | --- |
-| Rust tests | Invalid paths, credential examples, ignored files, locally edited files, version vectors, conflicts, damaged blocks, rollback, private address ranges, Noise pairing, reconnect and revocation. |
+| Rust tests | Invalid paths, hard links, credential examples, ignored files, local edits, version vectors, conflicts, damaged blocks, unsupported schema, rollback, private address ranges, Noise pairing, reconnect and revocation. A 2,048-message test excludes the unfinished final turn. |
 | Native probe | Source and destination app-servers, sanitized import, duplicate refusal, title, resumed next turn, model request containing earlier context, recovery copy and reconstructed legacy turns. The context-only driver is marked ignored in normal Rust test runs and invoked separately by the probe. |
 | MCP smoke | Stdio initialize, tool/resource inventory, dashboard, consent flow, settings, pause/resume and disabling. |
 | Two helpers | Real Noise sessions on loopback, matching code, bad code rejection, both approvals, confirmation after persistence, native projection and offline browsing. Two-sided file opt-in, ignore rules, offline conflicts and reverse updates. |
 | Offline changes | Actual concurrent saved Codex turns, distinct equal-title chats, pins, archive state, fork IDs and forced termination and restart of a disposable helper with trust preserved. |
-| Switching | Missing-folder block, mapped working directory, dirty Git and revision warnings, destination inbox, native continuation retaining the marker and local preparation with the source paused. |
-| Installation | Native Codex CLI installation into a fresh profile, connected MCP tool listing, current thread ID, dashboard response, HTML resource and plugin removal. |
-| Interface | The actual HTML/JS with an MCP test host and example data. Light, dark, compact widths, keyboard navigation and interaction assertions. |
+| Switching | Missing-folder block, mapped working directory, dirty Git and revision warnings, destination inbox and earlier context in a follow-up turn after the source helper and MCP process shut down. The local test client asks Codex to create one marker in the destination test folder and verifies the source stays unchanged. |
+| Large transfer | Round trip of the actual bytes of a saved PNG. Killed a receiving helper during a 24 MiB file transfer, verified no partial destination appeared, restarted it, checked an existing block was reused, and compared the full result byte for byte. |
+| Installation | Codex CLI install from the private GitHub marketplace, tool listing, current thread ID, dashboard, HTML resource, marketplace upgrade and plugin removal. Separate local opt-in and full uninstall including local data, preserving the Codex profile. |
+| Interface | Fixture host with 41 tool calls, live theme changes, narrow widths down to 320 px, keyboard navigation and a blocked workspace. The separate panel test loads HTML from the bundled executable and uses two real helpers to prepare and continue a synthetic chat. |
+
+The full removal check needs PowerShell 7. The file transfer test uses psutil to select only the test process in its own temporary directory. One eight-second idle sample of the release helper with one synchronized conversation used about 11 MiB of working memory. This excludes the Codex app-server and panel. Large libraries, filesystem activity and antivirus software can change the result.
+
+The switching test exercises the local app-server's `thread/shellCommand` in a disposable profile. This command runs outside the thread sandbox. The script checks the exact temporary working directory before one exclusive file creation. The plugin does not offer a remote shell or call this method.
 
 ## Interface captures
 
@@ -47,6 +62,10 @@ Run `node scripts/ui-test.mjs --screenshots` to capture the panel in the local f
 
 [Setup](images/setup-consent.png) · [Pairing](images/pairing-verification.png) · [Conversations](images/conversation-browser.png) · [Project options](images/project-settings.png) · [Settings](images/settings.png) · [Conflict](images/conflict-review.png) · [Compact versions](images/versions-mobile.png)
 
+[Narrow dark device picker](images/device-selector-dark-mobile.png) · [Prepared conversations](images/prepared-conversations.png) · [End-to-end panel demonstration](images/device-switch.gif)
+
+The demonstration sequences six captures from `node scripts/panel-test.mjs`. Its iframe host stands in for Codex desktop. The packaged executable provides the HTML, method responses, pairing, workspace checks and conversation preparation. The test then opens the prepared thread through app-server and checks that the original message reaches the local mock provider.
+
 ## Remaining manual checks
 
 - Pair physical Windows PCs on a private LAN. Test device discovery, Windows Firewall, user login, sleep, adapter changes, wake and reconnect.
@@ -55,4 +74,3 @@ Run `node scripts/ui-test.mjs --screenshots` to capture the panel in the local f
 - Test an actual cross-host native Handoff with matching worktrees and no active task. Verify the destination host in the Codex footer before executing a command.
 
 A passing mock-model test proves earlier text was in the next model request. It does not imply replication of model caches, all attachments, credentials, running tools or live process state.
-

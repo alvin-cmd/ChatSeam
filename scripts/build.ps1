@@ -21,4 +21,3 @@ if ($Verify) {
     Copy-Item -LiteralPath $built -Destination $installed -Force
 }
 Get-FileHash $installed -Algorithm SHA256 | Format-List
-

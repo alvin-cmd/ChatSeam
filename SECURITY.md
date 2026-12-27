@@ -17,4 +17,3 @@ Send a private security advisory through GitHub if available, or contact the mai
 ## Release status
 
 This is an unsigned Windows x64 alpha with no independent cryptographic audit. The storage and wire protocols are versioned. Native creation depends on a tested Codex version and session schema. The helper does not overwrite live Codex databases. Back up sensitive work before evaluating a new version. See [verification](docs/verification.md) and [known limitations](docs/compatibility.md).
-

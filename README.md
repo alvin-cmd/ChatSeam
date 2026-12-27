@@ -69,6 +69,17 @@ The device menu lives in ChatSeam's conversation footer. OpenAI's plugin interfa
 
 For a connected matching Git project, use Codex's native **Hand off** when available. For other paired computers, ChatSeam checks the destination, flags workspace differences, and prepares a local thread. **Open the prepared conversation on the destination** before issuing commands. The original conversation keeps its host. No process or unfinished turn migrates.
 
+<details>
+  <summary>Watch a conversation move from a desktop to a laptop</summary>
+  <p align="center">
+    <img src="docs/images/device-switch.gif" width="640" alt="The current conversation opens in ChatSeam. The user chooses Travel laptop, reviews the mapped folder and confirms the original task has stopped. The laptop prepares a new thread.">
+  </p>
+
+  Six captures from the packaged panel in an MCP test host. The test pairs two disposable Codex profiles, prepares the conversation and verifies that the next turn on the destination includes the earlier message. [Reproduce the demonstration](docs/verification.md).
+</details>
+
+## What synchronizes
+
 | What travels | How it works |
 | --- | --- |
 | Saved conversation | User and assistant messages, titles, recorded times, archive state and supported inline images. Tool output and hidden instructions are excluded. |
@@ -93,4 +104,3 @@ python scripts/package.py
 See the [verification guide](docs/verification.md) for all checks, [security notes](SECURITY.md) for the trust model, and [removal instructions](docs/guide.md#remove-chatseam) for cleanup.
 
 [MIT license](LICENSE) · [Dependency notices](THIRD_PARTY_NOTICES.md) · [Contributing](CONTRIBUTING.md)
-

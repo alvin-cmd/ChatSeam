@@ -20,16 +20,29 @@ const VERSION: &str = "0.180.0-alpha.5.1";
 const MAX_ROLLOUT: u64 = 128 * 1024 * 1024;
 const MAX_IMAGE: usize = 8 * 1024 * 1024;
 
+fn codex() -> Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let mut cmd = Command::new("codex");
+        cmd.creation_flags(0x08000000);
+        cmd
+    }
+    #[cfg(not(windows))]
+    Command::new("codex")
+}
+
 /// A local app-server connection. Its output is never forwarded to the MCP client.
 pub struct Server {
     child: Child,
     input: ChildStdin,
     output: Receiver<String>,
     next_id: u64,
+    version: Option<String>,
 }
 impl Server {
     pub fn start(home: &Path) -> Result<Self> {
-        let mut child = Command::new("codex")
+        let mut child = codex()
             .args(["--disable", "plugins", "app-server", "--listen", "stdio://"])
             .env("CODEX_HOME", home)
             .env("CHATSEAM_CHILD", "1")
@@ -53,6 +66,7 @@ impl Server {
             input,
             output,
             next_id: 0,
+            version: None,
         };
         s.call(
             "initialize",
@@ -446,15 +460,11 @@ pub fn import(
         native["format"] == 1 && native["version"] == VERSION,
         "This conversation cannot be restored natively with this adapter"
     );
-    let version = Command::new("codex")
-        .arg("--version")
-        .env("CODEX_HOME", home)
-        .env("CHATSEAM_CHILD", "1")
-        .output()
-        .context("Check Codex version")?;
-    let version = String::from_utf8_lossy(&version.stdout);
+    if server.version.is_none() {
+        server.version = Some(installed_version(home)?);
+    }
     ensure!(
-        version.split_whitespace().last() == Some(VERSION),
+        server.version.as_deref() == Some(VERSION),
         "Native restore requires Codex {VERSION}"
     );
     let timestamp = native["timestamp"]
@@ -614,7 +624,7 @@ pub fn seed_context(server: &mut Server, data: &Value, cwd: &Path) -> Result<Str
 }
 
 fn installed_version(home: &Path) -> Result<String> {
-    let output = Command::new("codex")
+    let output = codex()
         .arg("--version")
         .env("CODEX_HOME", home)
         .env("CHATSEAM_CHILD", "1")
@@ -901,6 +911,44 @@ mod tests {
         assert!(result["native"].is_null());
         assert!(!result.to_string().contains("synthetic-value"));
     }
+    #[test]
+    fn large_history_omits_unfinished_tail() {
+        let home = tempfile::tempdir().unwrap();
+        let dir = home.path().join("sessions");
+        fs::create_dir(&dir).unwrap();
+        let id = Uuid::now_v7().to_string();
+        let file = dir.join("long.jsonl");
+        let mut f = std::io::BufWriter::new(File::create(&file).unwrap());
+        writeln!(f, "{}", json!({"type":"session_meta","payload":{"id":id,"timestamp":"2026-01-02T03:04:05Z","cli_version":"future"}})).unwrap();
+        let body = "sample text ".repeat(128);
+        for n in 0..2048 {
+            writeln!(f,"{}",json!({"type":"event_msg","payload":{"type":"user_message","message":format!("{n} {body}")}})).unwrap();
+        }
+        writeln!(
+            f,
+            "{}",
+            json!({"type":"event_msg","payload":{"type":"task_started"}})
+        )
+        .unwrap();
+        writeln!(
+            f,
+            "{}",
+            json!({"type":"event_msg","payload":{"type":"user_message","message":"unfinished"}})
+        )
+        .unwrap();
+        drop(f);
+        let result = export(home.path(), &json!({"id":id,"path":file}), true).unwrap();
+        let messages = result["messages"].as_array().unwrap();
+        assert_eq!(messages.len(), 2048);
+        assert!(
+            messages.last().unwrap()["text"]
+                .as_str()
+                .unwrap()
+                .starts_with("2047 ")
+        );
+        assert!(result["native"].is_null());
+    }
+
     #[test]
     fn unknown_records_and_instructions_are_discarded() {
         let row = json!({"timestamp":"2026-01-02T03:04:05Z","type":"response_item",

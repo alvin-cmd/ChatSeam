@@ -34,4 +34,3 @@ On the selected computer only, the user can choose Open in Codex or request open
 - Review conflicts and explain the alternatives before `resolve` with the item's ID and choice `local` or `remote`. List `versions` before `restore` with the selected version hash.
 - Use `settings` for category toggles and excludes, then `project` for a local folder mapping or project file opt-in. Confirm the exact folder and sharing scope before changing either. Both devices must opt in to file transfer.
 - `pause` takes a boolean value. `sync` queues a scan. Check status again before reporting a successful transfer. `disconnect` revokes a specific device. `disable` stops the local helper and clears local trust. Get approval for these changes. Never delete backups, keys, or Codex files through the skill.
-

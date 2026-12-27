@@ -42,7 +42,7 @@ ChatSeam respects local ignore rules on both sides. Git internals, credentials, 
 
 **Paired path.** Open the saved chat in ChatSeam. Choose a device in its footer. Review the project association, uncommitted changes and workspace difference warnings. If needed, map the folder or opt both computers into eligible file synchronization. Check again after those changes.
 
-Choose **Prepare** after verifying the source is idle. No command runs during preparation. Open the prepared chat in ChatSeam on the selected computer. Its local Codex app runs subsequent turns. The source window remains attached to its original execution host. If the destination already has the correct saved revision and working folder, it can reuse the same thread. A different working directory or newer revision may require a new thread.
+Confirm the original task has finished or stopped and choose **Prepare copy**. Preparation never runs a prompt. Open **Overview → Prepared conversations → Details → Open in Codex** on the selected computer. Its local Codex app runs subsequent turns. The source window remains attached to its original execution host. If the destination already has the correct saved revision and working folder, it can reuse the same thread. A different working directory or newer revision may require a new thread.
 
 **When the source is off.** Open **Conversations** on the destination and choose **Continue on this PC**. Only previously received state is available. If project files were never transferred, map a local checkout first. You can still read saved text without a model connection. A later model turn requires a working provider on the destination.
 
@@ -64,4 +64,3 @@ codex plugin marketplace remove chatseam
 For complete local removal, run `.\scripts\uninstall.ps1 -EraseData` from the extracted marketplace or checkout. This permanently deletes the selected profile's ChatSeam identity, settings, blocks and recovery versions. Without the switch, it preserves recovery data. Codex-native conversations, project organization and files already written to your projects remain under your control. No tool can remove copies on disconnected computers.
 
 [Compatibility](compatibility.md) · [Troubleshooting and tests](verification.md) · [Privacy](../PRIVACY.md)
-

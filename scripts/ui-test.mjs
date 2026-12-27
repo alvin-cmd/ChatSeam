@@ -6,6 +6,25 @@ import http from "node:http";
 import path from "node:path";
 import {createRequire} from "node:module";
 import {fileURLToPath} from "node:url";
+import {deflateSync} from "node:zlib";
+// A small synthetic image makes the attachment preview visible in screenshots.
+function sampleImage(){
+ const w=120,h=68,pixels=Buffer.alloc((w*3+1)*h);
+ const rect=(x,y,r,b,rgb)=>{for(let yy=y;yy<b;yy++)for(let xx=x;xx<r;xx++){const i=yy*(w*3+1)+1+xx*3;for(let c=0;c<3;c++)pixels[i+c]=rgb[c];}};
+ rect(0,0,w,h,[228,238,235]);
+ for(const x of [9,72]){
+  rect(x,13,x+39,49,[64,91,85]);rect(x+2,15,x+37,46,[250,252,251]);
+  rect(x+5,19,x+32,21,[151,175,167]);rect(x+5,26,x+15,42,[218,235,229]);
+  rect(x+18,27,x+32,29,[83,125,111]);rect(x+18,33,x+29,35,[151,175,167]);
+  rect(x+16,49,x+23,54,[64,91,85]);rect(x+10,54,x+29,56,[64,91,85]);
+ }
+ rect(51,30,69,32,[72,151,126]);rect(65,27,67,35,[72,151,126]);
+ const crc=b=>{let n=0xffffffff;for(const x of b){n^=x;for(let k=0;k<8;k++)n=(n>>>1)^((n&1)?0xedb88320:0);}return (n^0xffffffff)>>>0;};
+ const chunk=(type,data)=>{const t=Buffer.from(type),len=Buffer.alloc(4),sum=Buffer.alloc(4);len.writeUInt32BE(data.length);sum.writeUInt32BE(crc(Buffer.concat([t,data])));return Buffer.concat([len,t,data,sum]);};
+ const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(w,0);ihdr.writeUInt32BE(h,4);ihdr[8]=8;ihdr[9]=2;
+ return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk("IHDR",ihdr),chunk("IDAT",deflateSync(pixels)),chunk("IEND",Buffer.alloc(0))]).toString("base64");
+}
+const previewImage=sampleImage();
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.CHATSEAM_PLAYWRIGHT||"playwright-core");
@@ -22,7 +41,7 @@ const fixture={
  conversations:[{id:"c1",title:"Atlas release plan",project:"Atlas",section:"Pinned",pinned:true,updatedAt:1798395600}],
  conflicts:[],pairing:null
 };
-let state=structuredClone(fixture),partialStatus=false;
+let state=structuredClone(fixture),partialStatus=false,checkMode="normal";
 const calls=[],checks=new Map(),prepared=new Set();
 function action({action:a,...v}){
  calls.push({a,v});
@@ -39,8 +58,9 @@ function action({action:a,...v}){
  case "disconnect":state.devices=state.devices.filter(d=>d.id!==v.id);break;
  case "resolve":state.conflicts=state.conflicts.filter(c=>c.id!==v.id);break;
  case "browse":return {...state,conversations:state.conversations.filter(c=>c.title.toLowerCase().includes((v.query||"").toLowerCase()))};
- case "open":return {...state,conversation:{id:v.id,title:"Atlas release plan",pending:true,images:[{mime:"image/png",data:"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2YAAAAASUVORK5CYII="},{mime:"image/svg+xml",data:"PHN2Zz48L3N2Zz4="}],messages:[{role:"user",text:"Review the release plan."},{role:"assistant",text:"The plan is ready for review."}]}};
+ case "open":return {...state,conversation:{id:v.id,title:"Atlas release plan",pending:true,images:[{mime:"image/png",data:previewImage},{mime:"image/svg+xml",data:"PHN2Zz48L3N2Zz4="}],messages:[{role:"user",text:"Review the release plan."},{role:"assistant",text:"The plan is ready for review."}]}};
  case "handoff_check":{
+  if(checkMode==="missing")return {...state,handoff:{status:"blocked",ready:false,online:true,name:"Travel laptop",project:"p1",missing:true,files:false,message:"The project folder is missing on the destination."}};
   const key=v.id+":"+v.target,n=checks.get(key)||0;checks.set(key,n+1);
   if(prepared.has(key))return {...state,handoff:{status:"prepared",local:v.target==="local",threadId:"new-thread",message:"Open the saved copy in Codex."}};
   if(v.target==="laptop"&&n===0)return {...state,handoff:{status:"pending"}};
@@ -80,6 +100,12 @@ try{
  assert.equal(hostTheme.bg,"rgb(255, 255, 255)");
  const shot=async(name)=>{if(process.argv.includes("--screenshots"))await page.waitForTimeout(250);if(process.argv.includes("--screenshots"))await page.screenshot({path:path.join(root,"docs/images",name+".png")});};
  await shot("dashboard-light");
+ await page.locator("iframe").evaluate(el=>el.contentWindow.postMessage({jsonrpc:"2.0",method:"ui/notifications/host-context-changed",params:{theme:"dark",styles:{variables:{"--color-background-primary":"#171717","--color-text-primary":"#eeeeee"}}}},"*"));
+ await page.waitForFunction(()=>document.querySelector("iframe").contentDocument.documentElement.dataset.theme==="dark");
+ assert.equal(await page.locator("iframe").evaluate(el=>el.contentWindow.getComputedStyle(el.contentDocument.body).backgroundColor),"rgb(23, 23, 23)");
+ assert.equal(await frame.locator(".statusline").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(41, 44, 44)","A partial dark theme must retain dark secondary surfaces");
+ await page.reload();
+ await frame.getByRole("heading",{name:"Connected",exact:true}).waitFor();
  await frame.getByRole("button",{name:"Pause",exact:true}).click();
  await frame.getByRole("button",{name:"Resume",exact:true}).waitFor();
  await frame.getByRole("button",{name:"Resume",exact:true}).click();
@@ -122,6 +148,8 @@ try{
  await frame.getByRole("heading",{name:"Review handoff"}).waitFor();
  await frame.getByText("Workspace differences",{exact:true}).waitFor();
  assert(!calls.some(x=>x.a==="handoff_prepare"),"Preflight must not prepare a copy");
+ assert(await frame.getByRole("button",{name:"Prepare copy"}).isDisabled(),"Confirm the original task is idle");
+ await frame.getByLabel("The original task has finished or stopped").check();
  await shot("handoff-review");
  await frame.getByRole("button",{name:"Prepare copy"}).click();
  await frame.getByRole("heading",{name:"Copy prepared"}).waitFor();
@@ -131,12 +159,24 @@ try{
  await frame.getByRole("button",{name:"Open",exact:true}).click();
  await frame.getByRole("button",{name:"Continue in Codex"}).click();
  await frame.getByRole("heading",{name:"Review handoff"}).waitFor();
+ await frame.getByLabel("The original task has finished or stopped").check();
  await frame.getByRole("button",{name:"Prepare copy"}).click();
  await frame.getByRole("heading",{name:"Copy prepared"}).waitFor();
  assert(!calls.some(x=>x.a==="open_prepared"),"Opening must be explicit");
  await frame.getByRole("button",{name:"Open in Codex"}).click();
  await frame.getByRole("dialog").waitFor({state:"hidden"});
  assert(calls.some(x=>x.a==="open_prepared"&&x.v.id==="new-thread"));
+ await frame.getByRole("button",{name:"Open",exact:true}).click();
+ await frame.getByRole("button",{name:"Choose computer, Studio desktop"}).click();
+ await frame.getByRole("menuitemradio",{name:/Travel laptop/}).click();
+ checkMode="missing";
+ await frame.getByRole("button",{name:"Review handoff"}).click();
+ await frame.getByText("Missing workspace",{exact:true}).waitFor();
+ assert(await frame.getByRole("button",{name:"Prepare copy"}).isDisabled());
+ await frame.getByRole("button",{name:"Project settings"}).click();
+ await frame.getByRole("heading",{name:"Projects",exact:true}).waitFor();
+ checkMode="normal";
+ await frame.getByRole("tab",{name:"Conversations"}).click();
  await frame.getByRole("searchbox",{name:"Search conversations"}).fill("unmatched");
  await frame.getByText("No conversations found").waitFor();
  await frame.getByRole("tab",{name:"Settings"}).click();

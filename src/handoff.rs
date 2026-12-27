@@ -405,7 +405,7 @@ impl Core {
         let missing = w.missing || !local && w.count < r.source.count;
         let mut output = json!({"name":name,"local":local,"online":true,"active":active,"project":project,
             "path":if local{path.clone()}else{None},"files":w.files && r.source.files,
-            "dirty":dirty,"differences":differences,"missing":missing,"status":"ready","ready":true});
+            "dirty":dirty,"differences":differences,"missing":missing,"folderMissing":w.missing,"status":"ready","ready":true});
         let mut msg = vec![];
         if active {
             msg.push("A turn appears unfinished. Wait or stop it in Codex first.")
@@ -422,7 +422,7 @@ impl Core {
         if w.signature.is_none() && !project.is_empty() && !w.missing {
             msg.push("Full workspace comparison unavailable.")
         }
-        if !local && !w.missing && !differences && !dirty && !active {
+        if !local && w.signature.is_some() && !w.missing && !differences && !dirty && !active {
             msg.push("No differences detected in the files checked.")
         }
         if active || w.missing {
@@ -482,13 +482,18 @@ impl Core {
                 x["title"].as_str().unwrap_or("Conversation"),
                 how,
             )?;
+            msg.clear();
             msg.push(how);
-            msg.push(if local{"Open it here to run your next task on this computer."}else{"Open ChatSeam on that computer to continue there. This chat's execution host has not changed."});
+            msg.push(if local {
+                "Open it here to run your next task on this computer."
+            } else {
+                "Open ChatSeam on the selected computer and choose Prepared conversations. This chat still runs on the original computer."
+            });
             output["threadId"] = json!(new_id);
             output["status"] = json!("prepared");
             output["ready"] = json!(false);
         } else {
-            msg.push("Confirm that the original task has stopped. Preparation never runs a task.");
+            msg.push("Preparing a conversation does not run a task or interrupt the original.");
         }
         output["message"] = json!(msg.join(" "));
         Ok(output)

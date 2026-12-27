@@ -34,4 +34,3 @@ opt-level = "s"
 lto = "thin"
 strip = true
 codegen-units = 1
-

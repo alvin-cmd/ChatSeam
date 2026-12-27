@@ -29,4 +29,3 @@ The comparison uses [OpenAI's handoff guide](https://learn.chatgpt.com/docs/remo
 ## Distribution
 
 The plugin is prepared as a desktop-only package with local stdio, an onboarding skill and no bundled lifecycle hooks. Public directory eligibility, verification of publisher information, public policy URLs and review remain separate work. See the [submission guide](https://developers.openai.com/plugins/deploy/submission). Nothing has been submitted.
-

@@ -3,6 +3,7 @@
 Usage: python scripts/qa_switch.py [path-to-chatseam.exe]
 No external model, real project, or open_prepared action is used.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -118,12 +119,28 @@ def exercise(a, b):
         app.call("thread/resume", {"threadId": prepared_id})
         app.turn(prepared_id, "HANDOFF-CONTINUED-532: What was the handoff marker?")
         assert "SWITCH-741" in json.dumps(requests[-1])
+        # Issue a LOCAL user command on the verified destination thread through
+        # the test client only. No command capability is exposed to paired peers.
+        # This app-server method runs outside the sandbox. Never accept peer input,
+        # and permit a single exclusive create only in the expected temporary cwd.
+        assert b.folder.resolve().is_relative_to((ROOT / "target").resolve())
+        digest = hashlib.sha256(os.fsencode(str(b.folder.resolve()))).hexdigest()
+        command = ('python -I -c "import hashlib, os, pathlib; '
+                   'p=pathlib.Path.cwd().resolve(); '
+                   f'assert hashlib.sha256(os.fsencode(str(p))).hexdigest()==\'{digest}\'; '
+                   'p.joinpath(\'qa-device-proof.txt\').open(\'x\').write(\'local-only\')"')
+        app.call("thread/shellCommand", {"threadId":prepared_id, "command":command, "timeoutMs":10000})
+        proof = b.folder / "qa-device-proof.txt"
+        wait(lambda: proof.exists() and proof.read_text() == "local-only", "destination write", 20)
+        assert not (a.folder / proof.name).exists()
+        print("PASS destination-local Codex shell wrote only in the selected workspace", flush=True)
     finally:
         app.close()
     print("PASS prepared destination, native working directory and continued model context", flush=True)
 
     # The local path must work without the original computer being online.
-    a.call("pause", value=True)
+    a.close()
+    wait(lambda: not (a.data / "control").exists(), "source helper shutdown", 20)
     wait(lambda: any(t["id"] == "t:" + prepared_id for t in b.call("browse")["conversations"]),
          "prepared conversation indexed", 60)
     wait(lambda: "HANDOFF-CONTINUED-532" in json.dumps(
@@ -133,8 +150,17 @@ def exercise(a, b):
          "offline local readiness", 60)
     local_result = prepared(b, "t:" + prepared_id, "local")
     assert local_result.get("threadId"), local_result
-    assert a.call()["status"]["paused"]
-    print("PASS offline local handoff with source device paused", flush=True)
+    app = App(b.home, b.folder)
+    try:
+        local_id = local_result["threadId"]
+        resumed = app.call("thread/resume", {"threadId":local_id})["thread"]
+        assert Path(resumed["cwd"]).resolve() == b.folder.resolve()
+        app.turn(local_id, "Continue this work after the other computer shut down.")
+        assert "HANDOFF-CONTINUED-532" in json.dumps(requests[-1])
+        assert "SWITCH-741" in json.dumps(requests[-1])
+    finally:
+        app.close()
+    print("PASS local handoff and subsequent turn with source MCP and helper shut down", flush=True)
 
 
 def main():
@@ -162,5 +188,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
