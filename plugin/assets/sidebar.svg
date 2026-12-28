@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+  <title>ChatSeam</title>
+  <path d="M6.5 2.5H4A2.5 2.5 0 0 0 1.5 5v4A2.5 2.5 0 0 0 4 11.5h.9L4 14l4-2.5"/>
+  <path d="M9.5 13.5H12a2.5 2.5 0 0 0 2.5-2.5V7A2.5 2.5 0 0 0 12 4.5h-.9L12 2 8 4.5"/>
+  <path d="M6.25 6.85h3.5m-3.5 2.3h3.5"/>
+</svg>

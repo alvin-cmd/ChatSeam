@@ -5,7 +5,7 @@ The local Windows x64 test environment used Codex CLI `0.180.0-alpha.5.1`, Rust 
 Two local builds with recompilation produced the same SHA-256 digest for the bundled x64 executable. Use the same compiler, target, linker and locked inputs to compare it. CI also builds with the runner's default Windows toolchain, so its independent package can have different bytes.
 
 ```text
-77cc5661ee7c2394b938d7af0244a7d73349699ee9b5664a45851d0ebeb71a40  plugin/bin/chatseam.exe
+be5d879c1bbc0b5a3b1a8994f518d7808a4c1314a95dcd989ca3db6305db2902  plugin/bin/chatseam.exe
 ```
 
 ## Reproduce the checks
@@ -47,6 +47,7 @@ python scripts/package.py
 | Switching | Missing-folder block, mapped working directory, dirty Git and revision warnings, destination inbox and earlier context in a follow-up turn after the source helper and MCP process shut down. The local test client asks Codex to create one marker in the destination test folder and verifies the source stays unchanged. |
 | Large transfer | Round trip of the actual bytes of a saved PNG. Killed a receiving helper during a 24 MiB file transfer, verified no partial destination appeared, restarted it, checked an existing block was reused, and compared the full result byte for byte. |
 | Installation | Codex CLI install from the private GitHub marketplace, tool listing, current thread ID, dashboard, HTML resource, marketplace upgrade and plugin removal. Separate local opt-in and full uninstall including local data, preserving the Codex profile. |
+| Sidebar | In a fresh profile, before starting a thread, request the unfiltered tool catalog and dashboard HTML from app-server. Check the global entrypoint, both icon payloads and the optional chat skill. Test PowerShell 7 install and update with desktop launch suppressed. Validate each transparent icon at 16 px in Edge. Desktop rendering and automatic pinning remain separate checks. |
 | Interface | Fixture host with 42 tool calls, live theme changes, narrow widths down to 320 px, keyboard navigation, conflict excerpts and a blocked workspace. The separate panel test loads HTML from the bundled executable and uses two real helpers to prepare and continue a synthetic chat. |
 
 The full removal check needs PowerShell 7. The file transfer test uses psutil to select only the test process in its own temporary directory. One eight-second idle sample of the release helper with one synchronized conversation used about 11 MiB of working memory. This excludes the Codex app-server and panel. Large libraries, filesystem activity and antivirus software can change the result.

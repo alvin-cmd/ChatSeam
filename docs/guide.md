@@ -2,18 +2,26 @@
 
 ## Install or update
 
-Use Windows x64 on both computers. You need Codex with local plugins and a working Git login that can read this private repository.
+Use Windows x64 on both computers. You need Codex with local plugins and a working Git login that can read this private repository. In PowerShell, install from GitHub and open the dashboard in Codex.
 
 ```powershell
-codex --version
 codex plugin marketplace add alvin-cmd/ChatSeam
-codex plugin add chatseam@chatseam
-codex plugin list
+if ($LASTEXITCODE -eq 0) { codex plugin add chatseam@chatseam }
+if ($LASTEXITCODE -eq 0) { Start-Process 'codex://plugins/chatseam@chatseam/app/chatseam_dashboard?path=%2F' }
 ```
 
-For an offline installation, extract the marketplace ZIP and substitute the absolute extracted folder for the GitHub shorthand. Keep the hidden `.agents` folder. For an update, use `codex plugin marketplace upgrade chatseam` and install the new version with `codex plugin add chatseam@chatseam`. Reopen the plugin. A removed plugin's helper checks for removal within about a minute. Disable before a clean reinstall if you want to revoke old trust.
+For a GitHub installation or update from a checkout, run `./scripts/install.ps1` in PowerShell 7. For an offline installation, extract the marketplace ZIP, keep its hidden `.agents` folder and run `./scripts/install.ps1 -Local` from that folder. Add `-NoOpen` to skip launching Codex. If scripts are restricted, use the commands above and substitute the absolute extracted folder for the GitHub shorthand when offline.
 
-Use **@ChatSeam** in a local Codex chat. If typing the mention doesn't bring up a picker, use the installed ChatSeam skill. On compatible hosts the plugin has global and conversation panel entrypoints. On hosts that only display tools, request the same actions in chat. The presence of an MCP server alone does not guarantee a graphical panel.
+For a manual GitHub update, run `codex plugin marketplace upgrade chatseam` followed by `codex plugin add chatseam@chatseam`. A removed plugin's helper checks for removal within about a minute. Disable before a clean reinstall if you want to revoke old trust.
+
+## Open ChatSeam
+
+Select **ChatSeam** in the sidebar. Setup, pairing and permission review happen inside the dashboard. Opening it leaves synchronization off until you approve setup.
+
+- If ChatSeam is hidden, look under **More → Customize sidebar** and select ChatSeam. The host controls pinning and available space.
+- On versions that show plugin settings, open the ChatSeam plugin details and choose **Get started → ChatSeam**.
+- If an already running Codex still shows an old icon or hasn't discovered the plugin, reopen Codex after your active turns finish. To open the dashboard directly, use the `Start-Process` line above.
+- **@ChatSeam** remains available for conversation-specific requests and clients that only support tools. You can use every setup control in the dashboard without sending a message.
 
 On hosts that render [OpenAI's structured settings and composer mentions](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md), the plugin details page can open setup and display the four synchronization switches after setup. Searching mentions for **ChatSeam** finds the plugin. Searching for a paired computer by its name selects a candidate for the next workspace check. A mention alone never starts a task or changes execution location. Availability depends on your client.
 

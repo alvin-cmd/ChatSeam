@@ -4,6 +4,7 @@
 | --- | --- |
 | Platform | Windows x64. Rust builds use a local Codex CLI on PATH. Other operating systems are outside the tested package. |
 | Marketplace | Portable `plugin.json` and `mcp.json`, with a GitHub catalog under `.agents/plugins`. A private checkout requires authenticated Git access. |
+| Sidebar | The installer requests the dashboard through the [global entrypoint deep link](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#deep-links). Codex controls refresh timing, pinning and overflow. A local plugin cannot force a permanent pin through the documented API. |
 | CLI tested | `0.180.0-alpha.5.1`. The test uses this installed CLI's own generated schema and app-server. |
 | UI | MCP Apps HTML panel with global and thread entrypoints, structured plugin preferences and device mentions. A compatible client decides which surfaces to display. The installed skill also supports tool-driven chat interactions. Direct placement beside the model picker is unavailable in the documented plugin APIs. |
 | New native conversation | Gated to verified paginated sessions and the exact installed version. A separate local thread may be necessary when the working directory differs. |
@@ -28,4 +29,4 @@ The comparison uses [OpenAI's handoff guide](https://learn.chatgpt.com/docs/remo
 
 ## Distribution
 
-The plugin is prepared as a desktop-only package with local stdio, an onboarding skill and no bundled lifecycle hooks. Public directory eligibility, verification of publisher information, public policy URLs and review remain separate work. See the [submission guide](https://developers.openai.com/plugins/deploy/submission). Nothing has been submitted.
+The plugin is prepared as a desktop-only package with local stdio, setup inside the dashboard, an optional chat skill and no bundled lifecycle hooks. Public directory eligibility, verification of publisher information, public policy URLs and review remain separate work. See the [submission guide](https://developers.openai.com/plugins/deploy/submission). Nothing has been submitted.

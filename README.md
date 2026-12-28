@@ -33,14 +33,17 @@
 
 ## Install
 
-On **each computer**, use a Git account with access to the private repository. Make sure `codex --version` works from PowerShell.
+On **each computer**, use a Git account with access to the private repository. Paste these lines into PowerShell to install ChatSeam and open its dashboard in Codex.
 
 ```powershell
 codex plugin marketplace add alvin-cmd/ChatSeam
-codex plugin add chatseam@chatseam
+if ($LASTEXITCODE -eq 0) { codex plugin add chatseam@chatseam }
+if ($LASTEXITCODE -eq 0) { Start-Process 'codex://plugins/chatseam@chatseam/app/chatseam_dashboard?path=%2F' }
 ```
 
-Open a new local chat and mention **@ChatSeam**. If the desktop client has cached an older plugin list, restart it once. Ask “Show my ChatSeam devices.” The marketplace includes the Rust helper. No external dashboard or ChatSeam account is needed.
+Return to **ChatSeam** from the Codex sidebar. If it's hidden, look under **More → Customize sidebar**. Codex controls which apps stay pinned. You can also open **Get started → ChatSeam** in the plugin's settings on supported versions. No chat prompt, external dashboard or ChatSeam account is required.
+
+Already have the marketplace ZIP? Extract it and run `./scripts/install.ps1 -Local` in PowerShell 7. See the [installation guide](docs/guide.md#install-or-update) for updates and troubleshooting.
 
 ## Get started
 

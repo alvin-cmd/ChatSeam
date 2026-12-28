@@ -62,6 +62,7 @@ if __name__ == "__main__":
     assert exe.read_bytes().startswith(b"MZ")
     entries = [(p.relative_to(PLUGIN).as_posix(), p) for p in PLUGIN.rglob("*") if p.is_file()]
     allowed = {"plugin.json", "mcp.json", "NOTICE.txt", "assets/chatseam.svg",
+               "assets/sidebar.svg", "assets/sidebar-dark.png", "assets/sidebar-light.png",
                "ui/dashboard.html", "bin/chatseam.exe", "skills/chatseam/SKILL.md"}
     assert {name for name, _ in entries} == allowed, entries
     plugin = DIST / "ChatSeam-plugin-windows-x64.zip"
@@ -69,7 +70,7 @@ if __name__ == "__main__":
     archive(plugin, entries)
     release = [("plugin/"+k,v) for k,v in entries]
     for name in [".agents/plugins/marketplace.json","README.md","LICENSE","PRIVACY.md","SECURITY.md",
-                 "THIRD_PARTY_NOTICES.md","CONTRIBUTING.md","Cargo.lock","scripts/uninstall.ps1"]:
+                 "THIRD_PARTY_NOTICES.md","CONTRIBUTING.md","Cargo.lock","scripts/install.ps1","scripts/uninstall.ps1"]:
         release.append((name, ROOT / name))
     for asset in (ROOT / "docs").rglob("*"):
         if asset.is_file() and asset.suffix in {".md", ".png", ".svg", ".gif"}:

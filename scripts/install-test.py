@@ -1,6 +1,7 @@
 """Exercise Codex marketplace, MCP tools, UI resource, refresh and removal in a private temporary home."""
 from pathlib import Path
 import json
+from base64 import b64decode
 import subprocess
 import sys
 import tempfile
@@ -33,6 +34,26 @@ with tempfile.TemporaryDirectory(prefix="chatseam-install-",ignore_cleanup_error
     assert any(x["pluginId"]=="chatseam@chatseam" and x["enabled"] for x in cli("list")["installed"])
     app=App(home,d,plugins=True)
     try:
+        # Exercise the desktop's unscoped catalog request before starting any thread.
+        servers=app.call("mcpServerStatus/list",dict(detail="toolsAndAuthOnly",limit=100,cursor=None))["data"]
+        cold=next(s for s in servers if s["pluginId"]=="chatseam@chatseam")
+        dashboard=cold["tools"]["chatseam_dashboard"]
+        assert dashboard["title"]=="ChatSeam"
+        assert {"type":"global"} in dashboard["_meta"]["openai/ui"]["entrypoints"]
+        assert dashboard["icons"]==cold["serverInfo"]["icons"]
+        assert {i["theme"] for i in dashboard["icons"]}=={"light","dark"}
+        for icon in dashboard["icons"]:
+            data=b64decode(icon["src"].split(",",1)[1],validate=True)
+            assert data==(root/f"plugin/assets/sidebar-{icon['theme']}.png").read_bytes()
+        uri=dashboard["_meta"]["ui"]["resourceUri"]
+        cold_ui=app.call("mcpServer/resource/read",dict(server=cold["name"],uri=uri))["contents"][0]
+        assert cold_ui["text"]==(root/"plugin/ui/dashboard.html").read_bytes().decode("utf-8")
+        markets=app.call("plugin/list",dict(marketplaceKinds=["local"]))["marketplaces"]
+        catalog=next(m for m in markets if m["name"]=="chatseam")
+        detail=app.call("plugin/read",dict(marketplacePath=catalog["path"],pluginName="chatseam"))["plugin"]
+        assert not detail.get("onboardingSkill") and any(s["enabled"] for s in detail["skills"])
+        assert not (d/"plugin-cache").exists()
+        print("PASS global discovery, themed icons and panel read before the first chat",flush=True)
         thread=app.call("thread/start",dict(cwd=str(d),approvalPolicy="never",sandbox="read-only"))["thread"]
         t=thread["id"]
         servers=app.call("mcpServerStatus/list",dict(threadId=t))["data"]
@@ -65,3 +86,16 @@ with tempfile.TemporaryDirectory(prefix="chatseam-install-",ignore_cleanup_error
     assert not any(x["pluginId"]=="chatseam@chatseam" for x in cli("list")["installed"])
     assert not (d/"plugin-cache").exists()
     print("PASS clean removal without background onboarding",flush=True)
+
+    # Test the installer and a repeat run. Never dispatch a desktop URI outside this profile.
+    for _ in range(2):
+        setup=["pwsh","-NoProfile","-NonInteractive","-File",str(root/"scripts/install.ps1"),"-NoOpen"]
+        if "--github" not in sys.argv:
+            setup.append("-Local")
+        result=subprocess.run(setup,env=env,cwd=d,capture_output=True,timeout=120)
+        assert result.returncode==0,result.stderr.decode(errors="replace")[-800:]
+        assert b"codex://plugins/chatseam@chatseam/app/chatseam_dashboard?path=%2F" in result.stdout
+        assert path.exists() and not (d/"plugin-cache").exists()
+    cli("remove","chatseam@chatseam")
+    cli("marketplace","remove","chatseam")
+    print("PASS PowerShell install and update with dashboard URL, launch suppressed",flush=True)

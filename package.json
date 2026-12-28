@@ -1,9 +1,9 @@
 {
   "name": "chatseam-panel-tests",
   "private": true,
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "scripts": {
-    "test": "node scripts/ui-test.mjs"
+    "test": "node scripts/sidebar-icons.mjs && node scripts/ui-test.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.66.1"
