@@ -24,6 +24,33 @@ with tempfile.TemporaryDirectory(prefix="chatseam-install-",ignore_cleanup_error
         if p.returncode:raise RuntimeError(f"codex plugin {args}: {p.stderr.strip()[:500]}")
         return json.loads(p.stdout)
 
+    # Follow the desktop's Add marketplace and + actions in the same process,
+    # without starting a conversation, invoking a skill or restarting Codex.
+    app=App(home,d,plugins=True)
+    try:
+        reg=app.call("marketplace/add",dict(source=source))
+        assert reg["marketplaceName"]=="chatseam" and not reg["alreadyAdded"]
+        markets=app.call("plugin/list",dict(marketplaceKinds=["local"]))["marketplaces"]
+        catalog=next(m for m in markets if m["name"]=="chatseam")
+        args=dict(marketplacePath=catalog["path"],pluginName="chatseam")
+        before=app.call("plugin/read",args)["plugin"]["summary"]
+        assert not before["installed"] and len(before["interface"]["screenshots"])==2
+        added=app.call("plugin/install",args)
+        assert not added["appsNeedingAuth"]
+        after=app.call("plugin/read",args)["plugin"]["summary"]
+        assert after["installed"] and after["enabled"]
+        servers=app.call("mcpServerStatus/list",dict(detail="toolsAndAuthOnly",limit=100,cursor=None))["data"]
+        seam=next(s for s in servers if s["pluginId"]=="chatseam@chatseam")
+        assert seam["serverInfo"]["version"]==after["localVersion"]
+        dashboard=seam["tools"]["chatseam_dashboard"]
+        assert {"type":"global"} in dashboard["_meta"]["openai/ui"]["entrypoints"]
+        assert not (d/"plugin-cache").exists()
+        print("PASS app-server marketplace install and dashboard discovery without a chat",flush=True)
+    finally:
+        app.close()
+    cli("remove","chatseam@chatseam")
+    cli("marketplace","remove","chatseam")
+
     registered=cli("marketplace","add",source)
     assert registered["marketplaceName"]=="chatseam"
     installed=cli("add","chatseam@chatseam")

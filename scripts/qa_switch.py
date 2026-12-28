@@ -130,6 +130,31 @@ def exercise(a, b):
         # This app-server method runs outside the sandbox. Never accept peer input,
         # and permit a single exclusive create only in the expected temporary cwd.
         assert b.folder.resolve().is_relative_to((ROOT / "target").resolve())
+        rollout, = (b.home / "sessions").rglob(f"rollout-*-{prepared_id}.jsonl")
+        assert rollout.samefile(thread["path"])
+        offset = rollout.stat().st_size
+
+        # shellCommand acknowledges launch. Killing app-server as soon as the
+        # file appears can leave the shell turn marked active on disk.
+        def shell_saved():
+            with rollout.open("rb") as stream:
+                stream.seek(offset)
+                lines = stream.read().split(b"\n")[:-1]  # Skip a partial write.
+            started = None
+            for line in lines:
+                row = json.loads(line)
+                if row.get("type") != "event_msg":
+                    continue
+                event = row["payload"]
+                if event["type"] == "task_started":
+                    started = event
+                elif started and event.get("turn_id") == started.get("turn_id"):
+                    if event["type"] == "task_complete":
+                        return True
+                    if event["type"] in ("turn_aborted", "task_aborted"):
+                        raise AssertionError("Destination shell turn aborted")
+            return False
+
         digest = hashlib.sha256(os.fsencode(str(b.folder.resolve()))).hexdigest()
         command = ('python -I -c "import hashlib, os, pathlib; '
                    'p=pathlib.Path.cwd().resolve(); '
@@ -138,6 +163,7 @@ def exercise(a, b):
         app.call("thread/shellCommand", {"threadId":prepared_id, "command":command, "timeoutMs":10000})
         proof = b.folder / "qa-device-proof.txt"
         wait(lambda: proof.exists() and proof.read_text() == "local-only", "destination write", 20)
+        wait(shell_saved, "Codex to persist the destination shell turn", 20)
         assert not (a.folder / proof.name).exists()
         print("PASS destination-local Codex shell wrote only in the selected workspace", flush=True)
     finally:
