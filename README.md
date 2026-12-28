@@ -18,9 +18,9 @@
 
 ## Install
 
-On **each Windows x64 PC**, use a GitHub account with access to this private repository.
+On **each Windows x64 PC**, open the Codex desktop app.
 
-1. In Codex, open **Plugins → Add → Add a marketplace**.
+1. Choose **Plugins → Add → Add a marketplace**.
 2. Paste this into **Source** and select **Add marketplace**.
 
    ```text

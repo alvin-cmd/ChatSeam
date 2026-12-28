@@ -10,7 +10,7 @@ Two local builds with recompilation produced the same SHA-256 digest for the bun
 
 ## Reproduce the checks
 
-Run these in PowerShell from the checkout. Install the tested CLI for native probes. The mock Responses endpoint binds only to loopback. The scripts use synthetic prompts, remove inherited provider variables, and create separate Codex homes. No account login is needed for the mock model. The optional GitHub check requires private repository access.
+Run these in PowerShell from the checkout. Install the tested CLI for native probes. The mock Responses endpoint binds only to loopback. The scripts use synthetic prompts, remove inherited provider variables, and create separate Codex homes. No account login is needed for the mock model. The optional GitHub check needs a network connection to download the public marketplace.
 
 ```powershell
 cargo fmt --all --check

@@ -2,7 +2,7 @@
 
 ## Install or update
 
-Use the Codex desktop app on each Windows x64 computer. While ChatSeam is private, Git on each PC must be able to read [alvin-cmd/ChatSeam](https://github.com/alvin-cmd/ChatSeam).
+Use the Codex desktop app on each Windows x64 computer. You can add ChatSeam’s marketplace without signing in to GitHub.
 
 1. Open **Plugins → Add → Add a marketplace**.
 2. Enter `alvin-cmd/ChatSeam` in **Source**. Leave the other fields at their defaults and select **Add marketplace**.
@@ -40,7 +40,7 @@ For a manual GitHub update, run `codex plugin marketplace upgrade chatseam`, the
 
 | What you see | What to do |
 | --- | --- |
-| Repository unavailable | Check that Git on this PC has access to the private repository. If you use SSH, enter `git@github.com:alvin-cmd/ChatSeam.git` as the marketplace source. |
+| Repository unavailable | Check that this PC can reach [ChatSeam on GitHub](https://github.com/alvin-cmd/ChatSeam). Try `https://github.com/alvin-cmd/ChatSeam.git` in **Source**. |
 | Marketplace already exists | Choose ChatSeam in the existing marketplace. If it's already installed, follow [Update ChatSeam](#update-chatseam). |
 | No sidebar entry | Check **More → Customize sidebar**. Where available, you can also open the ChatSeam plugin details and choose **Get started → ChatSeam**. The host controls pinning. |
 | Old icon or Windows file lock | Let active tasks finish, reopen Codex and check the version. If needed, rerun the update. |
