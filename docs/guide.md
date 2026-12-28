@@ -12,7 +12,7 @@ if ($LASTEXITCODE -eq 0) { Start-Process 'codex://plugins/chatseam@chatseam/app/
 
 For a GitHub installation or update from a checkout, run `./scripts/install.ps1` in PowerShell 7. For an offline installation, extract the marketplace ZIP, keep its hidden `.agents` folder and run `./scripts/install.ps1 -Local` from that folder. Add `-NoOpen` to skip launching Codex. If scripts are restricted, use the commands above and substitute the absolute extracted folder for the GitHub shorthand when offline.
 
-For a manual GitHub update, run `codex plugin marketplace upgrade chatseam` followed by `codex plugin add chatseam@chatseam`. A removed plugin's helper checks for removal within about a minute. Disable before a clean reinstall if you want to revoke old trust.
+For a manual GitHub update, run `codex plugin marketplace upgrade chatseam`, then check `codex plugin list --marketplace chatseam`. Only run `codex plugin add chatseam@chatseam` if the new version is missing. Windows may block replacing the same version while Codex is using it. A removed plugin's helper checks for removal within about a minute. Disable before a clean reinstall if you want to revoke old trust.
 
 ## Open ChatSeam
 

@@ -32,9 +32,32 @@ if (!$existing.Count) {
     if ($LASTEXITCODE) { throw 'Could not update the ChatSeam marketplace.' }
 }
 
-$plugin = codex plugin add chatseam@chatseam --json | ConvertFrom-Json
-if ($LASTEXITCODE -or $plugin.pluginId -ne 'chatseam@chatseam') { throw 'Codex could not install ChatSeam.' }
-Write-Output "Installed ChatSeam $($plugin.version)."
+# A marketplace refresh can already update an installed plugin. Reinstalling
+# the same version asks Windows to replace a directory Codex may have open.
+$inventory = codex plugin list --marketplace chatseam --json | ConvertFrom-Json
+if ($LASTEXITCODE) { throw 'Codex could not check the installed version of ChatSeam.' }
+$plugin = $inventory.installed | Where-Object { $_.pluginId -eq 'chatseam@chatseam' }
+$current = $false
+if ($plugin.enabled -and $plugin.source.path -and $plugin.version -match '^\d+\.\d+\.\d+[-.a-zA-Z0-9]*$') {
+    $manifest = Get-Content -LiteralPath (Join-Path $plugin.source.path 'plugin.json') -Raw | ConvertFrom-Json
+    $profileRoot = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+    $installed = Join-Path $profileRoot "plugins\cache\chatseam\chatseam\$($plugin.version)"
+    $current = $manifest.version -eq $plugin.version
+    foreach ($asset in @('plugin.json','mcp.json','NOTICE.txt','bin\chatseam.exe','ui\dashboard.html','skills\chatseam\SKILL.md',
+                          'assets\chatseam.svg','assets\sidebar.svg','assets\sidebar-light.png','assets\sidebar-dark.png')) {
+        if (!$current) { break }
+        $file = Join-Path $installed $asset
+        $current = (Test-Path -LiteralPath $file -PathType Leaf) -and
+            ((Get-FileHash -LiteralPath $file).Hash -eq (Get-FileHash -LiteralPath (Join-Path $plugin.source.path $asset)).Hash)
+    }
+}
+if ($current) {
+    Write-Output "ChatSeam $($plugin.version) is up to date."
+} else {
+    $plugin = codex plugin add chatseam@chatseam --json | ConvertFrom-Json
+    if ($LASTEXITCODE -or $plugin.pluginId -ne 'chatseam@chatseam') { throw 'Codex could not install ChatSeam.' }
+    Write-Output "Installed ChatSeam $($plugin.version)."
+}
 if ($NoOpen) { Write-Output $dashboard; return }
 try {
     Start-Process -FilePath $dashboard

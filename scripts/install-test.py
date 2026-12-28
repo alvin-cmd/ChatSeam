@@ -88,12 +88,14 @@ with tempfile.TemporaryDirectory(prefix="chatseam-install-",ignore_cleanup_error
     print("PASS clean removal without background onboarding",flush=True)
 
     # Test the installer and a repeat run. Never dispatch a desktop URI outside this profile.
-    for _ in range(2):
+    for attempt in range(2):
         setup=["pwsh","-NoProfile","-NonInteractive","-File",str(root/"scripts/install.ps1"),"-NoOpen"]
         if "--github" not in sys.argv:
             setup.append("-Local")
         result=subprocess.run(setup,env=env,cwd=d,capture_output=True,timeout=120)
         assert result.returncode==0,result.stderr.decode(errors="replace")[-800:]
+        if attempt:
+            assert b"is up to date" in result.stdout, "Do not replace a running copy of the same version"
         assert b"codex://plugins/chatseam@chatseam/app/chatseam_dashboard?path=%2F" in result.stdout
         assert path.exists() and not (d/"plugin-cache").exists()
     cli("remove","chatseam@chatseam")
