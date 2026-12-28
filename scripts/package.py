@@ -62,7 +62,7 @@ if __name__ == "__main__":
     assert exe.read_bytes().startswith(b"MZ")
     entries = [(p.relative_to(PLUGIN).as_posix(), p) for p in PLUGIN.rglob("*") if p.is_file()]
     allowed = {"plugin.json", "mcp.json", "NOTICE.txt", "assets/chatseam.svg",
-               "assets/sidebar.svg", "assets/sidebar-dark.png", "assets/sidebar-light.png",
+               "assets/overview.png", "assets/devices.png", "assets/sidebar.svg", "assets/sidebar-dark.png", "assets/sidebar-light.png",
                "ui/dashboard.html", "bin/chatseam.exe", "skills/chatseam/SKILL.md"}
     assert {name for name, _ in entries} == allowed, entries
     plugin = DIST / "ChatSeam-plugin-windows-x64.zip"

@@ -21,12 +21,15 @@ class Mock(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
+    def reply(self, number):
+        return f"Synthetic reply {number}"
+
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         requests.append(body)
         n = len(requests)
         msg = {"type": "message", "id": f"msg_{n}", "role": "assistant",
-               "content": [{"type": "output_text", "text": f"Synthetic reply {n}", "annotations": []}]}
+               "content": [{"type": "output_text", "text": self.reply(n), "annotations": []}]}
         events = [
             {"type": "response.created", "response": {"id": f"resp_{n}", "status": "in_progress", "output": []}},
             {"type": "response.output_item.done", "output_index": 0, "item": msg},

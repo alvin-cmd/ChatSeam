@@ -5,7 +5,7 @@ The local Windows x64 test environment used Codex CLI `0.180.0-alpha.5.1`, Rust 
 Two local builds with recompilation produced the same SHA-256 digest for the bundled x64 executable. Use the same compiler, target, linker and locked inputs to compare it. CI also builds with the runner's default Windows toolchain, so its independent package can have different bytes.
 
 ```text
-be5d879c1bbc0b5a3b1a8994f518d7808a4c1314a95dcd989ca3db6305db2902  plugin/bin/chatseam.exe
+8093d77607cd8da31a6e93dccda72f383b0883edcba11705f5d7a7a1870ca535  plugin/bin/chatseam.exe
 ```
 
 ## Reproduce the checks
@@ -56,18 +56,37 @@ The switching test exercises the local app-server's `thread/shellCommand` in a d
 
 ## Interface captures
 
-Run `node scripts/ui-test.mjs --screenshots` to capture the panel in the local fixture host. Set `CHATSEAM_BROWSER` to an installed Chromium executable if Edge is unavailable.
+These dark-mode captures show the shipped ChatSeam panel in a local MCP Apps test host. The gallery uses example data. The cover places two instances of the panel in illustrated hardware frames.
 
-| Overview | Device selector |
+<p align="center">
+  <a href="../plugin/assets/overview.png"><picture>
+    <source media="(max-width: 520px)" srcset="images/dashboard-mobile.png">
+    <img src="../plugin/assets/overview.png" width="680" alt="The studio desktop is connected to the travel laptop. Conversations, projects and attachments are enabled.">
+  </picture></a>
+</p>
+
+| Setup | Working across computers |
 | --- | --- |
-| [![Light dashboard](images/dashboard-light.png)](images/dashboard-light.png) | [![Device menu](images/device-selector.png)](images/device-selector.png) |
-| [![Dark dashboard](images/dashboard-dark.png)](images/dashboard-dark.png) | [![Handoff review](images/handoff-review.png)](images/handoff-review.png) |
+| [Enable ChatSeam](images/setup-consent.png) | [Browse conversations](images/conversation-browser.png) |
+| [Check the pairing code](images/pairing-verification.png) | [Choose a device](../plugin/assets/devices.png) · [Narrow view](images/device-selector-dark-mobile.png) |
+| [Map a project](images/project-settings.png) | [Review the destination](images/handoff-review.png) |
+| [Set sync options](images/settings.png) | [Open a prepared chat](images/prepared-conversations.png) |
+| [See previous versions](images/versions-mobile.png) | [Resolve a conflict](images/conflict-review.png) |
 
-[Setup](images/setup-consent.png) · [Pairing](images/pairing-verification.png) · [Conversations](images/conversation-browser.png) · [Project options](images/project-settings.png) · [Settings](images/settings.png) · [Conflict](images/conflict-review.png) · [Compact versions](images/versions-mobile.png)
+### Handoff demonstration
 
-[Narrow dark device picker](images/device-selector-dark-mobile.png) · [Prepared conversations](images/prepared-conversations.png) · [End-to-end panel demonstration](images/device-switch.gif)
+<p align="center">
+  <img src="images/device-switch.gif" width="480" alt="A desktop prepares a conversation and a laptop opens its saved history.">
+</p>
 
-The demonstration sequences six captures from `node scripts/panel-test.mjs`. Its iframe host stands in for Codex desktop. The packaged executable provides the HTML, method responses, pairing, workspace checks and conversation preparation. The test then opens the prepared thread through app-server and checks that the original message reaches the local mock provider.
+The demo uses nine captures from the packaged panel. The test pairs two helpers, prepares a conversation, switches the panel to the receiving helper, and checks that the original message reaches the mock provider in a follow-up turn. Both profiles run on one Windows PC.
+
+To reproduce the images, install the locked Node dependencies and run the following commands. Edge is the default browser. Set `CHATSEAM_BROWSER` to use another Chromium executable. The last command requires FFmpeg on PATH to encode the GIF.
+
+```powershell
+node scripts/readme.mjs
+node scripts/panel-test.mjs --demo
+```
 
 ## Remaining manual checks
 

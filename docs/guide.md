@@ -2,28 +2,53 @@
 
 ## Install or update
 
-Use Windows x64 on both computers. You need Codex with local plugins and a working Git login that can read this private repository. In PowerShell, install from GitHub and open the dashboard in Codex.
+Use the Codex desktop app on each Windows x64 computer. While ChatSeam is private, Git on each PC must be able to read [alvin-cmd/ChatSeam](https://github.com/alvin-cmd/ChatSeam).
+
+1. Open **Plugins → Add → Add a marketplace**.
+2. Enter `alvin-cmd/ChatSeam` in **Source**. Leave the other fields at their defaults and select **Add marketplace**.
+3. Choose **ChatSeam** in the marketplace and select **+** to install it.
+4. Open **ChatSeam** from the sidebar, select **Enable ChatSeam** and review the local permissions.
+
+The [setup screen](images/setup-consent.png) explains what the background helper can read and share. Installation alone leaves synchronization off. The helper is included in the plugin.
+
+### Install from the CLI
+
+If your desktop version doesn't offer **Add a marketplace**, run these two commands in PowerShell.
 
 ```powershell
 codex plugin marketplace add alvin-cmd/ChatSeam
-if ($LASTEXITCODE -eq 0) { codex plugin add chatseam@chatseam }
-if ($LASTEXITCODE -eq 0) { Start-Process 'codex://plugins/chatseam@chatseam/app/chatseam_dashboard?path=%2F' }
+codex plugin add chatseam@chatseam
 ```
 
-For a GitHub installation or update from a checkout, run `./scripts/install.ps1` in PowerShell 7. For an offline installation, extract the marketplace ZIP, keep its hidden `.agents` folder and run `./scripts/install.ps1 -Local` from that folder. Add `-NoOpen` to skip launching Codex. If scripts are restricted, use the commands above and substitute the absolute extracted folder for the GitHub shorthand when offline.
+Open ChatSeam in the Codex sidebar. To jump straight to its dashboard from PowerShell, use the [desktop app link](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#deep-links).
 
-For a manual GitHub update, run `codex plugin marketplace upgrade chatseam`, then check `codex plugin list --marketplace chatseam`. Only run `codex plugin add chatseam@chatseam` if the new version is missing. Windows may block replacing the same version while Codex is using it. A removed plugin's helper checks for removal within about a minute. Disable before a clean reinstall if you want to revoke old trust.
+```powershell
+Start-Process 'codex://plugins/chatseam@chatseam/app/chatseam_dashboard?path=%2F'
+```
+
+### Install offline
+
+Extract the Windows marketplace ZIP and keep the hidden `.agents` folder. Open PowerShell 7 in the extracted folder and run `./scripts/install.ps1 -Local`. Keep the folder in place so Codex can find the marketplace. If script execution is restricted, use the two CLI commands above with the full path to the extracted folder in place of `alvin-cmd/ChatSeam`.
+
+### Update ChatSeam
+
+From a GitHub checkout, run `./scripts/install.ps1` in PowerShell 7. It refreshes the GitHub marketplace, checks the installed files and requests the dashboard. Use `-NoOpen` to stay in the current window.
+
+For a manual GitHub update, run `codex plugin marketplace upgrade chatseam`, then `codex plugin list --marketplace chatseam`. If the new version is still missing, run `codex plugin add chatseam@chatseam`. An update preserves device trust. Uninstalling with data erasure removes it.
+
+### Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| Repository unavailable | Check that Git on this PC has access to the private repository. If you use SSH, enter `git@github.com:alvin-cmd/ChatSeam.git` as the marketplace source. |
+| Marketplace already exists | Choose ChatSeam in the existing marketplace. If it's already installed, follow [Update ChatSeam](#update-chatseam). |
+| No sidebar entry | Check **More → Customize sidebar**. Where available, you can also open the ChatSeam plugin details and choose **Get started → ChatSeam**. The host controls pinning. |
+| Old icon or Windows file lock | Let active tasks finish, reopen Codex and check the version. If needed, rerun the update. |
+| No graphical dashboard | Try a local desktop workspace. Clients that only support tools can use **@ChatSeam** in a conversation. |
 
 ## Open ChatSeam
 
-Select **ChatSeam** in the sidebar. Setup, pairing and permission review happen inside the dashboard. Opening it leaves synchronization off until you approve setup.
-
-- If ChatSeam is hidden, look under **More → Customize sidebar** and select ChatSeam. The host controls pinning and available space.
-- On versions that show plugin settings, open the ChatSeam plugin details and choose **Get started → ChatSeam**.
-- If an already running Codex still shows an old icon or hasn't discovered the plugin, reopen Codex after your active turns finish. To open the dashboard directly, use the `Start-Process` line above.
-- **@ChatSeam** remains available for conversation-specific requests and clients that only support tools. You can use every setup control in the dashboard without sending a message.
-
-On hosts that render [OpenAI's structured settings and composer mentions](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md), the plugin details page can open setup and display the four synchronization switches after setup. Searching mentions for **ChatSeam** finds the plugin. Searching for a paired computer by its name selects a candidate for the next workspace check. A mention alone never starts a task or changes execution location. Availability depends on your client.
+Open **ChatSeam** from the sidebar to review devices, saved conversations, projects and settings. The optional **@ChatSeam** mention also works in a chat. Mentioning a paired computer selects a candidate for a workspace check. It never authorizes switching or starts a task.
 
 ## Set up the second computer
 

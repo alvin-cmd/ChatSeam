@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="145" height="36" viewBox="0 0 145 36" role="img" aria-label="Getting started">
-  <rect x="1" y="1" width="143" height="34" rx="8" fill="#24333b" stroke="#465b65"/>
-  <g fill="none" stroke="#bad8d3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M11 18h15m-6-6 6 6-6 6"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="114" height="36" viewBox="0 0 114 36" role="img" aria-labelledby="label" color="#f1f1f1">
+  <title id="label">Get started</title>
+  <rect x=".5" y=".5" width="113" height="35" rx="8" fill="#222324" stroke="#404143"/>
+  <g transform="translate(10 10)" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="8" cy="8" r="6.25"/><path d="M5 8h6M8.5 5.5 11 8l-2.5 2.5"/>
   </g>
-  <text x="35" y="23" fill="#f2f7f5" font-family="Segoe UI,Arial,sans-serif" font-size="13" font-weight="600">Get started</text>
+  <text x="32" y="23" fill="currentColor" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="600">Get started</text>
 </svg>

@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="150" height="36" viewBox="0 0 150 36" role="img" aria-label="Install ChatSeam">
-  <rect x="1" y="1" width="148" height="34" rx="8" fill="#183b3a" stroke="#28615b"/>
-  <g fill="none" stroke="#8be7ce" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-    <path d="m18 9 2.2 5.4 5.8.4-4.4 3.8 1.4 5.8-5-3.1-5 3.1 1.4-5.8-4.4-3.8 5.8-.4z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="82" height="36" viewBox="0 0 82 36" role="img" aria-labelledby="label" color="#171717">
+  <title id="label">Install</title>
+  <rect x=".5" y=".5" width="81" height="35" rx="8" fill="#f4f4f4" stroke="#cccccc"/>
+  <g transform="translate(10 10)" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 1.5v8m-3.1-3L8 9.7l3.1-3.2M2 10.5v2A1.5 1.5 0 0 0 3.5 14h9a1.5 1.5 0 0 0 1.5-1.5v-2"/>
   </g>
-  <text x="35" y="23" fill="#f3fffb" font-family="Segoe UI,Arial,sans-serif" font-size="13" font-weight="600">Install plugin</text>
+  <text x="32" y="23" fill="currentColor" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="600">Install</text>
 </svg>

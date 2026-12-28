@@ -3,6 +3,7 @@ from base64 import b64decode
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,18 @@ panel = (root / "plugin/ui/dashboard.html").read_bytes()
 manifest = json.loads((root / "plugin/plugin.json").read_text(encoding="utf-8"))
 version = manifest["version"]
 assert "onboardingSkill" not in manifest["extensions"]["com.openai"], "Keep first run inside the dashboard"
+previews = manifest["extensions"]["com.openai"]["interface"]["screenshots"]
+assert len(previews) == 2
+for asset in previews:
+    preview = (root / "plugin" / asset).read_bytes()
+    assert preview.startswith(b"\x89PNG\r\n\x1a\n") and int.from_bytes(preview[16:20], "big") >= 900, asset
+for document in (root / "README.md", *sorted((root / "docs").glob("*.md"))):
+    source = document.read_text(encoding="utf-8")
+    for link in re.findall(r'(?:\]\(|(?:href|src|srcset)=")([^")\s]+)', source):
+        relative = link.split("#", 1)[0]
+        if relative and "://" not in relative:
+            assert (document.parent / relative).is_file(), f"Broken link in {document.name}: {link}"
+print("PASS packaged preview images and local documentation links")
 icons = {theme: (root / f"plugin/assets/sidebar-{theme}.png").read_bytes() for theme in ("light", "dark")}
 binary = exe.read_bytes()
 assert panel in binary, "Bundled panel is stale. Rebuild ChatSeam."

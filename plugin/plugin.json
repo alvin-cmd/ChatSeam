@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "chatseam",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "description": "Pick up where you left off. Synchronize saved Codex conversations and project organization between paired Windows computers over your local network.",
   "author": {
     "name": "alvin-cmd",
@@ -35,9 +35,13 @@
           "Pair this computer with my laptop.",
           "Find a saved conversation to continue here."
         ],
-        "brandColor": "#157A67",
+        "brandColor": "#1C1C1C",
         "composerIcon": "./assets/chatseam.svg",
-        "logo": "./assets/chatseam.svg"
+        "logo": "./assets/chatseam.svg",
+        "screenshots": [
+          "./assets/overview.png",
+          "./assets/devices.png"
+        ]
       }
     }
   }

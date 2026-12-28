@@ -30,7 +30,7 @@ def exercise(a,b):
     app=App(a.home,a.folder)
     try:
         app.call("thread/resume",dict(threadId=tid,cwd=str(a.folder)))
-        image=base64.b64encode((ROOT/"docs/images/dashboard-light.png").read_bytes()).decode()
+        image=base64.b64encode((ROOT/"plugin/assets/overview.png").read_bytes()).decode()
         app.call("turn/start",{"threadId":tid,"input":[{"type":"text","text":"Describe the example."},
             {"type":"image","url":"data:image/png;base64,"+image}]})
         end=time.monotonic()+40

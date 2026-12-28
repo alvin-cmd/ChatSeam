@@ -52,6 +52,7 @@ if ($plugin.enabled -and $plugin.source.path -and $plugin.version -match '^\d+\.
     $installed = Join-Path $profileRoot "plugins\cache\chatseam\chatseam\$($plugin.version)"
     $current = $manifest.version -eq $plugin.version
     foreach ($asset in @('plugin.json','mcp.json','NOTICE.txt','bin\chatseam.exe','ui\dashboard.html','skills\chatseam\SKILL.md',
+                          'assets\overview.png','assets\devices.png',
                           'assets\chatseam.svg','assets\sidebar.svg','assets\sidebar-light.png','assets\sidebar-dark.png')) {
         if (!$current) { break }
         $file = Join-Path $installed $asset

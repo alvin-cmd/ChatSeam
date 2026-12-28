@@ -52,6 +52,10 @@ with tempfile.TemporaryDirectory(prefix="chatseam-install-",ignore_cleanup_error
         catalog=next(m for m in markets if m["name"]=="chatseam")
         detail=app.call("plugin/read",dict(marketplacePath=catalog["path"],pluginName="chatseam"))["plugin"]
         assert not detail.get("onboardingSkill") and any(s["enabled"] for s in detail["skills"])
+        previews=detail["summary"]["interface"]["screenshots"]
+        assert [Path(f).name for f in previews]==["overview.png","devices.png"],previews
+        assert all(Path(f).read_bytes()==(root/"plugin/assets"/Path(f).name).read_bytes() for f in previews)
+        print("PASS both dark previews exposed through the Codex plugin listing",flush=True)
         assert not (d/"plugin-cache").exists()
         print("PASS global discovery, themed icons and panel read before the first chat",flush=True)
         thread=app.call("thread/start",dict(cwd=str(d),approvalPolicy="never",sandbox="read-only"))["thread"]

@@ -1,7 +1,7 @@
 {
   "name": "chatseam-panel-tests",
   "private": true,
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "scripts": {
     "test": "node scripts/sidebar-icons.mjs && node scripts/ui-test.mjs"
   },

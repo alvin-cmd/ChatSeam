@@ -23,7 +23,7 @@ The MCP server advertises `openai/settings` and `openai/mentions` in the experim
 
 The panel takes typography, colors, radii, focus treatment and shadows from host style variables when supplied. It handles theme changes without reloading. The host chooses whether to render settings, search, sidebar or conversation entrypoints. Its own composer layout stays under host control. See the [extension specification](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md).
 
-The dashboard registers global and thread entrypoints in the first MCP tool catalog. Discovery needs no conversation or helper permissions. The tool and server both provide embedded light and dark PNGs for [MCP app labels](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#icon). The sidebar mark has no background so a host can tint it. Regenerate the PNGs from `plugin/assets/sidebar.svg` with `node scripts/sidebar-icons.mjs --write`. The marketplace retains the full-color logo.
+The dashboard registers global and thread entrypoints in the first MCP tool catalog. Discovery needs no conversation or helper permissions. The tool and server provide embedded light and dark PNGs for [MCP app labels](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#icon). The sidebar mark has no background so a host can tint it. Regenerate the PNGs from `plugin/assets/sidebar.svg` with `node scripts/sidebar-icons.mjs --write`. The marketplace uses the same symbol on a graphite tile.
 
 ## Collecting changes
 
